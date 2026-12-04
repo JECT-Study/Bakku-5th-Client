@@ -7,17 +7,14 @@ import { MapPinIcon } from 'phosphor-react-native/src/icons/MapPin';
 import type { ReactNode } from 'react';
 import { Text, View } from 'react-native';
 
-import { primitive } from '@/design-tokens';
+import { semantic } from '@/design-tokens';
 import { Button, Divider, Icon, type IconComponent } from '@/shared/components';
 
 import type { CompletionState } from '../types';
 
 // F. 교환 완료 카드 (채팅방 메시지). Figma BDS '💻 F. 교환 완료' · '💻F-1. 교환실패사유' · '💻 F-2. 교환완료상태 엇갈림'
-// BDS Chatbubble/reserveationcard: 흰 바탕 · stroke-subtler 테두리 r12, 안쪽 14·12, 사이 10
+// BDS Chatbubble/reserveationcard: 흰 바탕 · stroke-assistive 테두리 r12, 안쪽 14·12, 사이 10
 // 제목 body/md Medium object-boldest → 8 → [Divider → 12 → 내용 label/md object-bold (줄 사이 8)] → 안내 · 버튼(sm, 사이 8)
-
-// primitive.gray 는 JS 에서 단계를 펼쳐 만들어 숫자 키 타입이 빠져 있다
-const GRAY = primitive.gray as unknown as Record<number, string>;
 
 const TITLE: Record<CompletionState, string> = {
   // F-1 교환 확정 메시지
@@ -34,12 +31,12 @@ const TITLE: Record<CompletionState, string> = {
   reasonExpired: '취소 사유 작성 기간이 지났어요',
 };
 
-/** 아이콘 16 + label/md Regular */
+/** 아이콘 16 (object-neutral) + label/md Regular */
 function DetailRow({ icon, children }: { icon: IconComponent; children: ReactNode }) {
   return (
     <View className="flex-row items-start gap-2">
       <View className="py-0.5">
-        <Icon icon={icon} size="md" color={GRAY[300]} />
+        <Icon icon={icon} size="md" color={semantic.object.neutral} />
       </View>
       <View className="flex-1 gap-0.5">{children}</View>
     </View>
@@ -71,7 +68,7 @@ export function CompletionCard({
   const succeeded = state === 'completed' || state === 'partnerCompleted';
 
   return (
-    <View className="w-[250px] gap-2.5 rounded-12 border border-stroke-subtler bg-surface-standard px-3 py-3.5">
+    <View className="w-[250px] gap-2.5 rounded-12 border border-stroke-assistive bg-surface-standard px-3 py-3.5">
       <View className="gap-2">
         <Text
           accessibilityRole="header"

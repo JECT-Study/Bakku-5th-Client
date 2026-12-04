@@ -1,22 +1,19 @@
-import { primitive } from '@/design-tokens';
+import { semantic } from '@/design-tokens';
 import { Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon, type IconComponent } from '../display/Icon';
 import { IconBadgeAnchor, NotificationBadge } from './NotificationBadge';
 
-// Bottom Navigation: 화면 하단 탭 바 (48px 탭 + 홈 인디케이터 영역)
-// 1차 화면은 Figma UI-Flow '(현)UI 전개 시안' 의 BottomNavigation 값을 쓴다.
-//   높이 48 (위 6 · 아래 2), 탭 위 2, 아이콘 24, 글자 label/2xs (선택 10 SemiBold · 미선택 10 Medium)
-//   선택 gray-600 · 미선택 gray-300 · 위 선 gray-75 (와이어프레임 #4a5565 · #99a1af · #e5e7eb 에 가장 가까운 BDS 회색)
-// BDS 하이파이 화면으로 바뀌면 BDS 값(56px, label/xs, object-bolder · object-subtler)으로 돌린다.
+// Bottom Navigation: 화면 하단 탭 바 (56px 탭 + 홈 인디케이터 영역)
+// 피그마 BDS BottomNavigation/Parts 값 (E·G 화면과 같음):
+//   높이 56 (위아래 6), 아이콘 24, 아이콘과 글자 사이 4, 글자 label/xs/normal (11 Medium)
+//   선택: 아이콘·글자 object/bolder · 미선택: 아이콘 object/subtler, 글자 object/subtle
+//   위 선 stroke/alpha/subtler
 
-// primitive.gray 는 JS 에서 단계를 펼쳐 만들어 숫자 키 타입이 빠져 있다
-const GRAY = primitive.gray as unknown as Record<number, string>;
-
-const COLOR = {
-  selected: GRAY[600],
-  unselected: GRAY[300],
+const ICON_COLOR = {
+  selected: semantic.object.bolder,
+  unselected: semantic.object.subtler,
 } as const;
 
 export type BottomNavigationItem<Key extends string = string> = {
@@ -49,12 +46,12 @@ export function BottomNavigation<Key extends string>({
 
   return (
     <View
-      className={`bg-white ${className ?? ''}`}
+      className={`bg-surface-standard ${className ?? ''}`}
       style={safeArea ? { paddingBottom: insets.bottom } : undefined}
     >
       <View
         accessibilityRole="tablist"
-        className="h-12 flex-row border-t border-gray-75 pb-0.5 pt-1.5"
+        className="h-14 flex-row border-t border-stroke-alpha-subtler"
       >
         {items.map((item) => {
           const selected = item.key === selectedKey;
@@ -65,14 +62,14 @@ export function BottomNavigation<Key extends string>({
               accessibilityState={{ selected }}
               accessibilityLabel={item.label}
               onPress={() => onSelect(item.key)}
-              className="flex-1 items-center justify-center pt-0.5"
+              className="flex-1 items-center justify-center gap-1 py-1.5"
             >
               <View className="size-6">
                 <Icon
                   icon={selected && item.selectedIcon ? item.selectedIcon : item.icon}
                   size="xl"
                   weight="fill"
-                  color={selected ? COLOR.selected : COLOR.unselected}
+                  color={selected ? ICON_COLOR.selected : ICON_COLOR.unselected}
                 />
                 {item.badge ? (
                   <IconBadgeAnchor>
@@ -85,7 +82,7 @@ export function BottomNavigation<Key extends string>({
                 ) : null}
               </View>
               <Text
-                className={`self-stretch text-center font-sans text-label-2xs ${selected ? 'font-semibold text-gray-600' : 'font-medium text-gray-300'}`}
+                className={`self-stretch text-center font-sans text-label-xs font-medium ${selected ? 'text-object-bolder' : 'text-object-subtle'}`}
               >
                 {item.label}
               </Text>
