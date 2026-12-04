@@ -72,8 +72,29 @@ export async function createExchange(postId: number, offer: CreateExchangeOffer)
 }
 
 /** E-2 교환 상세 */
-export function getExchange(exchangeId: number) {
-  return apiData<ExchangeResponse>({ method: 'GET', url: `/v1/exchanges/${exchangeId}` });
+export async function getExchange(exchangeId: number) {
+  const exchange = await apiData<ExchangeResponse>({
+    method: 'GET',
+    url: `/v1/exchanges/${exchangeId}`,
+  });
+  // TODO(exchange-debug): 새 아이템 이미지 확인용 임시 로그. 원인 확인 후 지운다
+  if (__DEV__) {
+    console.info(
+      '[exchange-debug] offeredItems',
+      JSON.stringify({
+        exchangeId,
+        offerType: exchange?.offerType,
+        items: exchange?.offeredItems.map(({ id, type, availability, imageUrls, post }) => ({
+          id,
+          type,
+          availability,
+          imageUrls,
+          postThumbnail: post?.thumbnailUrl,
+        })),
+      }),
+    );
+  }
+  return exchange;
 }
 
 /** A-3 현재 유효한 약속 (PROPOSED · CONFIRMED). 없으면 null */
@@ -82,6 +103,13 @@ export async function getCurrentAppointment(exchangeId: number) {
     method: 'GET',
     url: `/v1/exchanges/${exchangeId}/appointments/current`,
   });
+  // TODO(exchange-debug): 새 아이템 이미지 확인용 임시 로그. 원인 확인 후 지운다
+  if (__DEV__ && current) {
+    console.info(
+      '[exchange-debug] appointment items',
+      JSON.stringify({ exchangeId, items: current.items }),
+    );
+  }
   // data 가 빠져서 와도 '약속 없음' 으로 본다 (undefined 면 쿼리가 실패하고 취소된 약속이 화면에 남는다)
   return current ?? null;
 }
