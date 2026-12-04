@@ -9,6 +9,7 @@ import { useEffect } from 'react';
 import { useChatSocketConnection } from '@/features/appointment/chat';
 import { usePushNotifications } from '@/features/push';
 import { queryClient } from '@/shared/api/queryClient';
+import { useAuthHydrated } from '@/shared/api/useAuthStore';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -27,20 +28,24 @@ const PRETENDARD: FontFamilyDefinition[] = [
 
 export default function RootLayout() {
   const [loaded, error] = useFonts(PRETENDARD);
+  // 자동 로그인: 기기에 저장된 로그인 정보를 다 불러온 뒤에 화면을 그린다 (그 전까지 네이티브 스플래시)
+  const authHydrated = useAuthHydrated();
+  const ready = (loaded || !!error) && authHydrated;
+  const pathname = usePathname();
   // 로그인 중이면 채팅 소켓 연결 (끊기면 다시 연결)
   useChatSocketConnection();
-  // 로그인하면 FCM 토큰 등록, 알림을 누르면 채팅방으로 이동
-  usePushNotifications(loaded || !!error);
+  // 로그인하면 FCM 토큰 등록, 알림을 누르면 채팅방으로 이동.
+  // 스플래시('/')가 끝나면 홈으로 바꿔 끼우므로, 알림으로 켠 채팅방은 스플래시 뒤에 연다.
+  usePushNotifications(ready && pathname !== '/');
 
   // 첫 화면(A-1 스플래시, '/')은 공 이미지가 뜬 뒤 SplashIntro 가 직접 내린다. 다른 화면으로 바로 열리면 여기서 내린다.
-  const pathname = usePathname();
   useEffect(() => {
-    if ((loaded || error) && pathname !== '/') {
+    if (ready && pathname !== '/') {
       SplashScreen.hideAsync();
     }
-  }, [loaded, error, pathname]);
+  }, [ready, pathname]);
 
-  if (!loaded && !error) {
+  if (!ready) {
     return null;
   }
 
