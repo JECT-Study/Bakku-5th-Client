@@ -80,11 +80,15 @@ export default function Login() {
     throw new Error('서버에서 로그인 정보를 받지 못했습니다.');
   };
   const handleKakaoLogin = async () => {
+    console.log('[DBG-auth] kakao pressed');
     try {
       const { login } = await import('@react-native-seoul/kakao-login');
+      console.log('[DBG-auth] kakao module loaded');
       const { accessToken } = await login();
+      console.log('[DBG-auth] kakao login done');
       await authenticate('kakao', { socialAccessToken: accessToken });
     } catch (error: unknown) {
+      console.log('[DBG-auth] kakao error', error instanceof Error ? error.message : error);
       Alert.alert(
         '카카오 로그인 실패',
         error instanceof Error ? error.message : '잠시 후 다시 시도해 주세요.',
