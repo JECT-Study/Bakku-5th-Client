@@ -35,7 +35,7 @@ function ZoomablePhotos({
   onIndexChange: (index: number) => void;
 }) {
   const { width, height } = useWindowDimensions();
-  const frameHeight = Math.min(width, height);
+  const [aspectRatios, setAspectRatios] = useState<Record<number, number>>({});
   const scale = useSharedValue(1);
   const offsetX = useSharedValue(0);
   const offsetY = useSharedValue(0);
@@ -74,9 +74,9 @@ function ZoomablePhotos({
   const moveTo = (x: number, y: number, zoom: number) => {
     'worklet';
     const size = imageSizes.value[pageIndex.value];
-    const fit = size ? Math.min(width / size.width, frameHeight / size.height) : 1;
-    const maxX = Math.max(0, ((size ? size.width * fit : width) * zoom - width) / 2);
-    const maxY = Math.max(0, ((size ? size.height * fit : frameHeight) * zoom - height) / 2);
+    const imageHeight = size ? (width * size.height) / size.width : height;
+    const maxX = Math.max(0, (width * zoom - width) / 2);
+    const maxY = Math.max(0, (imageHeight * zoom - height) / 2);
     offsetX.value = clamp(x, -maxX, maxX);
     offsetY.value = clamp(y, -maxY, maxY);
   };
@@ -127,13 +127,15 @@ function ZoomablePhotos({
       if (start.zoomed) {
         moveTo(start.x + translationX, start.y + translationY, scale.value);
       } else if (scale.value === 1) {
+        if (Math.abs(translationY) >= Math.abs(translationX)) {
+          pageDrag.value = 0;
+          moveTo(0, start.y + translationY, 1);
+          return;
+        }
         const draggingOutward =
           (pageIndex.value === 0 && translationX > 0) ||
           (pageIndex.value === photoCount - 1 && translationX < 0);
-        pageDrag.value =
-          Math.abs(translationX) > Math.abs(translationY)
-            ? clamp(translationX / width, -1, 1) * (draggingOutward ? 0.2 : 1)
-            : 0;
+        pageDrag.value = clamp(translationX / width, -1, 1) * (draggingOutward ? 0.2 : 1);
       }
     },
     onDeactivate: ({ canceled, translationX, translationY, velocityX }) => {
@@ -191,21 +193,31 @@ function ZoomablePhotos({
       >
         <Animated.View
           className="flex-row self-start"
-          style={[{ width: width * photoCount, height: frameHeight }, pageTransform]}
+          style={[{ width: width * photoCount, height }, pageTransform]}
         >
           {photos.map((source, index) => (
             <Animated.View
               key={index}
-              style={[{ width, height: frameHeight }, index === activeIndex && imageTransform]}
+              style={[
+                { width, height, justifyContent: 'center' },
+                index === activeIndex && imageTransform,
+              ]}
             >
               <Image
                 source={source}
                 cachePolicy="memory"
                 contentFit="contain"
-                style={{ flex: 1 }}
+                style={{
+                  width,
+                  height: aspectRatios[index] ? width / aspectRatios[index] : height,
+                }}
                 onLoad={({ source: loaded }) => {
                   const { width: imageWidth, height: imageHeight } = loaded;
                   if (!imageWidth || !imageHeight) return;
+                  const aspectRatio = imageWidth / imageHeight;
+                  setAspectRatios((ratios) =>
+                    ratios[index] === aspectRatio ? ratios : { ...ratios, [index]: aspectRatio },
+                  );
                   imageSizes.modify((sizes) => {
                     'worklet';
                     return { ...sizes, [index]: { width: imageWidth, height: imageHeight } };
