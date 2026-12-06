@@ -15,6 +15,32 @@ type Props = {
 
 export default function LocationSearch({ initialQuery, modalShown, onBack, onSelect }: Props) {
   const insets = useSafeAreaInsets();
+  const [diagnostics, setDiagnostics] = useState('검색 서버 설정 확인 중…');
+  useEffect(() => {
+    if (!modalShown) return;
+    const controller = new AbortController();
+    void fetch('/api/places?diagnostics=1', { signal: controller.signal })
+      .then(async (response) => {
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const { clientIdConfigured, clientSecretConfigured } = await response.json();
+        if (
+          typeof clientIdConfigured !== 'boolean' ||
+          typeof clientSecretConfigured !== 'boolean'
+        ) {
+          throw new Error('설정 확인 응답 없음');
+        }
+        if (controller.signal.aborted) return;
+        setDiagnostics(
+          `검색 서버 · Client ID ${clientIdConfigured ? '설정됨' : '없음'} · Secret ${clientSecretConfigured ? '설정됨' : '없음'}`,
+        );
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setDiagnostics('검색 서버 키 확인 불가 · 서버 연결 또는 배포 상태를 확인해 주세요.');
+        }
+      });
+    return () => controller.abort();
+  }, [modalShown]);
   const searchInput = useRef<ComponentRef<typeof TextInput>>(null);
   useEffect(() => {
     if (!modalShown) return;
@@ -97,6 +123,9 @@ export default function LocationSearch({ initialQuery, modalShown, onBack, onSel
           },
         }}
       />
+      <Text accessibilityLiveRegion="polite" className="px-4 py-2 text-xs text-[#464855]">
+        {diagnostics}
+      </Text>
       <View style={{ height: 8, backgroundColor: '#FFFFFF' }} />
       <FlatList
         style={{ flex: 1 }}
