@@ -36,6 +36,18 @@ const ROWS: Row[] = [
 
 const SAVE_FAILED = '저장하지 못했어요. 잠시 후 다시 시도해 주세요';
 
+/**
+ * 광고성 정보 수신 동의 · 거부를 바꾸면 보낸 곳 · 날짜 · 결과를 알려야 한다 (정보통신망법 제50조).
+ * 날짜는 서버가 준 changedAt 을 쓰고, 읽을 수 없으면 오늘 날짜를 쓴다.
+ */
+function marketingConsentToast(agreed: boolean, changedAt?: string) {
+  const parsed = changedAt ? new Date(changedAt) : new Date();
+  const date = Number.isNaN(parsed.getTime()) ? new Date() : parsed;
+  const pad = (value: number) => String(value).padStart(2, '0');
+  const day = `${date.getFullYear()}.${pad(date.getMonth() + 1)}.${pad(date.getDate())}`;
+  return `${day} 바꾸 광고성 정보 ${agreed ? '수신에 동의' : '수신을 거부'}했어요`;
+}
+
 /** 한 줄: label/lg + 토글, 높이 48 */
 function ToggleRow({
   label,
@@ -87,8 +99,9 @@ export function NotificationSettingsScreen() {
 
   const save = useMutation({
     mutationFn: async ({ type, enabled }: { type: NotificationType; enabled: boolean }) => {
-      if (type === 'MARKETING') await updateMarketingConsent(enabled);
-      else await updateNotificationSetting(type, enabled);
+      if (type === 'MARKETING') return updateMarketingConsent(enabled);
+      await updateNotificationSetting(type, enabled);
+      return undefined;
     },
     // 누르면 바로 바뀐 것처럼 보여주고, 실패하면 되돌린다
     onMutate: ({ type, enabled }) => {
@@ -107,6 +120,10 @@ export function NotificationSettingsScreen() {
             },
         );
       }
+    },
+    onSuccess: (data, { type, enabled }) => {
+      if (type === 'MARKETING')
+        setToast(marketingConsentToast(data?.agreed ?? enabled, data?.changedAt));
     },
     onError: () => setToast(SAVE_FAILED),
     onSettled: (_data, _error, { type }) =>
