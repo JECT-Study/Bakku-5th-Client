@@ -17,9 +17,12 @@ const detailedReportReasons: ReportReason[] = [
 export function PostReportScreen({
   onBack,
   onReasonPress,
+  reasons = detailedReportReasons,
 }: {
   onBack: () => void;
   onReasonPress: (reason: ReportReason) => void;
+  /** 보여줄 사유. 기본은 제품 문제(item)를 뺀 5개 */
+  reasons?: ReportReason[];
 }) {
   const insets = useSafeAreaInsets();
 
@@ -41,7 +44,7 @@ export function PostReportScreen({
           신고하는 이유를 선택해주세요.
         </Text>
         <View>
-          {detailedReportReasons.map((reason, index) => (
+          {reasons.map((reason, index) => (
             <Fragment key={reason}>
               {index > 0 && <Divider />}
               <ListItem

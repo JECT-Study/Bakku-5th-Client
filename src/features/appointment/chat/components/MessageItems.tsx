@@ -109,28 +109,7 @@ function ItemCard({ item, onPress }: { item: ExchangeItem; onPress?: () => void 
       style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}
     >
       {item.imageUrl ? (
-        <Image
-          source={imageSource(item.imageUrl)}
-          contentFit="cover"
-          style={{ height: 136 }}
-          // TODO(exchange-debug): 새 아이템 이미지 확인용 임시 로그. 원인 확인 후 지운다
-          onError={
-            __DEV__
-              ? ({ error }) => {
-                  const source = imageSource(item.imageUrl);
-                  console.warn(
-                    '[exchange-debug] item image failed',
-                    JSON.stringify({
-                      url: item.imageUrl,
-                      uri: source?.uri,
-                      withAuth: !!(source && 'headers' in source),
-                      error,
-                    }),
-                  );
-                }
-              : undefined
-          }
-        />
+        <Image source={imageSource(item.imageUrl)} contentFit="cover" style={{ height: 136 }} />
       ) : (
         <View className="h-[136px] bg-object-inverse-bolder" />
       )}

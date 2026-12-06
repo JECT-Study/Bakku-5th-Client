@@ -2,6 +2,10 @@ export { CompleteExchangeScreen } from './components/posts/CompleteExchangeScree
 export { MyPostsScreen } from './components/posts/MyPostsScreen';
 export { BlockedUsersScreen } from './components/settings/BlockedUsersScreen';
 export { ExchangeHistoryScreen } from './components/exchanges/ExchangeHistoryScreen';
+export {
+  ExchangeReportDetailScreen,
+  ExchangeReportScreen,
+} from './components/exchanges/ExchangeReportScreens';
 export { InquiryScreen } from './components/settings/InquiryScreen';
 export { MyPageScreen } from './components/home/MyPageScreen';
 export { MyProfileScreen } from './components/profile/MyProfileScreen';

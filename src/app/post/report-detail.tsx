@@ -11,10 +11,11 @@ import {
 } from '@/features/home/components/PostReportDetailScreen';
 
 const apiReasons: Record<ReportReason, string> = {
-  sale: 'SALE_SOLICITATION',
+  sale: 'SALES_INDUCEMENT',
   external: 'EXTERNAL_TRADE',
   inappropriate: 'INAPPROPRIATE_CONTENT',
   fraud: 'FRAUD',
+  item: 'ITEM_PROBLEM',
   other: 'OTHER',
 };
 

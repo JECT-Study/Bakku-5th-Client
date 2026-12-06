@@ -72,29 +72,42 @@ export async function createExchange(postId: number, offer: CreateExchangeOffer)
 }
 
 /** E-2 교환 상세 */
-export async function getExchange(exchangeId: number) {
-  const exchange = await apiData<ExchangeResponse>({
-    method: 'GET',
-    url: `/v1/exchanges/${exchangeId}`,
+export function getExchange(exchangeId: number) {
+  return apiData<ExchangeResponse>({ method: 'GET', url: `/v1/exchanges/${exchangeId}` });
+}
+
+export type NewItemRequest = {
+  /** 1~5장, 첫 장이 대표. 이 교환에 이미 올라간 key 와 새로 올린 key 를 섞어 보낼 수 있다 */
+  imageKeys: string[];
+  /** 2~40자 */
+  name: string;
+  opened: boolean;
+  /** 0~1,000자 */
+  description: string | null;
+};
+
+/** E-3 요청자가 새로 작성한 아이템 수정. 확정된 약속이 있으면 수정할 수 없다 */
+export function updateNewItem(exchangeId: number, body: NewItemRequest) {
+  return apiData<ExchangeResponse>({
+    method: 'PUT',
+    url: `/v1/exchanges/${exchangeId}/new-item`,
+    data: body,
   });
-  // TODO(exchange-debug): 새 아이템 이미지 확인용 임시 로그. 원인 확인 후 지운다
-  if (__DEV__) {
-    console.info(
-      '[exchange-debug] offeredItems',
-      JSON.stringify({
-        exchangeId,
-        offerType: exchange?.offerType,
-        items: exchange?.offeredItems.map(({ id, type, availability, imageUrls, post }) => ({
-          id,
-          type,
-          availability,
-          imageUrls,
-          postThumbnail: post?.thumbnailUrl,
-        })),
-      }),
-    );
+}
+
+/**
+ * 서버 이미지 주소 → 이미지 key (IMG-2 의 /api/v1/images/ 뒤 경로).
+ * 예: http://host/api/v1/images/exchange/13/abc.jpg → exchange/13/abc.jpg. 서버 이미지가 아니면 null
+ */
+export function imageKeyFromUrl(url: string) {
+  try {
+    const { pathname } = new URL(url, 'http://localhost');
+    const prefix = '/api/v1/images/';
+    if (!pathname.startsWith(prefix)) return null;
+    return decodeURIComponent(pathname.slice(prefix.length)) || null;
+  } catch {
+    return null;
   }
-  return exchange;
 }
 
 /** A-3 현재 유효한 약속 (PROPOSED · CONFIRMED). 없으면 null */
@@ -103,13 +116,6 @@ export async function getCurrentAppointment(exchangeId: number) {
     method: 'GET',
     url: `/v1/exchanges/${exchangeId}/appointments/current`,
   });
-  // TODO(exchange-debug): 새 아이템 이미지 확인용 임시 로그. 원인 확인 후 지운다
-  if (__DEV__ && current) {
-    console.info(
-      '[exchange-debug] appointment items',
-      JSON.stringify({ exchangeId, items: current.items }),
-    );
-  }
   // data 가 빠져서 와도 '약속 없음' 으로 본다 (undefined 면 쿼리가 실패하고 취소된 약속이 화면에 남는다)
   return current ?? null;
 }

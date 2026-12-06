@@ -1,4 +1,10 @@
+import { exchangeKeys, chatKeys } from '@/features/appointment/chat/api/queryKeys';
+import { updateNewItem } from '@/features/appointment/chat/api/exchangeApi';
 import { uploadPostImages } from '@/features/post-create/api/createPost';
+import type { ApiResponse } from '@/shared/api/client';
+import { useAuthStore } from '@/shared/api/useAuthStore';
+import { useQueryClient } from '@tanstack/react-query';
+import { isAxiosError } from 'axios';
 import PhotoSelection from '@/features/post-create/components/PhotoSelection';
 import {
   Button,
@@ -14,6 +20,7 @@ import { CameraIcon } from 'phosphor-react-native/src/icons/Camera';
 import { XIcon } from 'phosphor-react-native/src/icons/X';
 import { useRef, useState, type ComponentRef } from 'react';
 import {
+  Alert,
   Keyboard,
   KeyboardAvoidingView,
   Platform,
@@ -24,35 +31,113 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { postImageSource } from '../api/postDetail';
 import { useSubmitExchange } from '../hooks/useSubmitExchange';
 
 const conditions = ['미개봉', '개봉'] as const;
+
+/** E-3 교환 요청에서 새로 작성한 물건 수정. 없으면 새로 작성(E-1) */
+export type NewItemEdit = {
+  exchangeId: number;
+  /** 지금 올라가 있는 사진 (key · 주소) */
+  images: { key: string; url: string }[];
+  name: string;
+  opened: boolean | null;
+  description: string | null;
+  /** 저장을 마쳤을 때 */
+  onSaved: () => void;
+};
+
+function editErrorMessage(error: unknown) {
+  if (isAxiosError<ApiResponse<unknown>>(error)) {
+    if (error.response?.status === 401) return '로그인이 만료됐어요. 다시 로그인해 주세요.';
+    return error.response?.data?.message || '교환 물건을 수정하지 못했어요. 다시 시도해 주세요.';
+  }
+  return error instanceof Error ? error.message : '교환 물건을 수정하지 못했어요.';
+}
 
 export function PostRequestScreen({
   postId,
   onBack,
   onQuit,
+  edit,
 }: {
   postId: number;
   onBack: () => void;
   onQuit: () => void;
+  edit?: NewItemEdit;
 }) {
   const insets = useSafeAreaInsets();
-  const [photos, setPhotos] = useState<string[]>([]);
+  const queryClient = useQueryClient();
+  const accessToken = useAuthStore((state) => state.accessToken);
+  const [existingImages] = useState(() => new Map(edit?.images.map(({ key, url }) => [key, url])));
+  const [photos, setPhotos] = useState<string[]>(() => [...existingImages.keys()]);
   const [pickerOpen, setPickerOpen] = useState(false);
-  const [name, setName] = useState('');
-  const [condition, setCondition] = useState<(typeof conditions)[number]>();
-  const [description, setDescription] = useState('');
+  const [name, setName] = useState(edit?.name ?? '');
+  const [condition, setCondition] = useState<(typeof conditions)[number] | undefined>(() =>
+    edit && edit.opened !== null ? (edit.opened ? '개봉' : '미개봉') : undefined,
+  );
+  const [description, setDescription] = useState(edit?.description ?? '');
   const [submitted, setSubmitted] = useState(false);
   const [leaveAction, setLeaveAction] = useState<'back' | 'quit' | null>(null);
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const descriptionKeyboard = useKeyboardGapForLastField(scrollRef);
-  const { busy, submitExchange } = useSubmitExchange(postId);
+  const { busy: requesting, submitExchange } = useSubmitExchange(postId);
+  const saving = useRef(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const busy = edit ? isSaving : requesting;
+
+  const changed =
+    !edit ||
+    JSON.stringify(photos) !== JSON.stringify(edit.images.map(({ key }) => key)) ||
+    name.trim() !== edit.name.trim() ||
+    (condition === undefined ? null : condition === '개봉') !== edit.opened ||
+    description.trim() !== (edit.description ?? '').trim();
+
+  /** E-3: 새로 고른 사진만 올리고, 원래 사진 key 와 순서대로 섞어 보낸다 */
+  const saveEdit = async (current: NewItemEdit, opened: boolean) => {
+    if (saving.current) return;
+    if (!changed) {
+      current.onSaved();
+      return;
+    }
+    saving.current = true;
+    setIsSaving(true);
+    const { sessionId } = useAuthStore.getState();
+    try {
+      const newPhotos = photos.filter((photo) => !existingImages.has(photo));
+      const uploaded = newPhotos.length ? await uploadPostImages(newPhotos, 'EXCHANGE') : [];
+      if (useAuthStore.getState().sessionId !== sessionId) return;
+      let uploadedIndex = 0;
+      await updateNewItem(current.exchangeId, {
+        imageKeys: photos.map((photo) =>
+          existingImages.has(photo) ? photo : uploaded[uploadedIndex++],
+        ),
+        name: name.trim(),
+        opened,
+        description: description.trim() || null,
+      });
+      if (useAuthStore.getState().sessionId !== sessionId) return;
+      void queryClient.invalidateQueries({ queryKey: exchangeKeys.all });
+      void queryClient.invalidateQueries({ queryKey: chatKeys.all });
+      current.onSaved();
+    } catch (error) {
+      if (useAuthStore.getState().sessionId !== sessionId) return;
+      Alert.alert('수정 실패', editErrorMessage(error));
+    } finally {
+      saving.current = false;
+      setIsSaving(false);
+    }
+  };
 
   const submit = () => {
     setSubmitted(true);
     if (!photos.length || name.trim().length < 2 || !condition) return;
     Keyboard.dismiss();
+    if (edit) {
+      void saveEdit(edit, condition === '개봉');
+      return;
+    }
     void submitExchange(async () => ({
       offerType: 'NEW',
       newItem: {
@@ -66,7 +151,8 @@ export function PostRequestScreen({
 
   const confirmLeaving = (action: 'back' | 'quit') => {
     if (busy) return;
-    if (action === 'back' && !photos.length && !name && !condition && !description) {
+    const empty = !photos.length && !name && !condition && !description;
+    if ((edit && !changed) || (action === 'back' && !edit && empty)) {
       onBack();
       return;
     }
@@ -74,6 +160,11 @@ export function PostRequestScreen({
     setLeaveAction(action);
   };
   const closeDiscardConfirm = () => setLeaveAction(null);
+  /** 원래 사진(서버)은 토큰을 붙여 보여주고, 새로 고른 사진은 기기 주소 그대로 */
+  const photoSource = (photo: string) => {
+    const url = existingImages.get(photo);
+    return url && accessToken ? postImageSource(url, accessToken) : photo;
+  };
 
   return (
     <KeyboardAvoidingView
@@ -83,7 +174,7 @@ export function PostRequestScreen({
     >
       <TopNavigation
         type="screen"
-        title="제품 정보 입력"
+        title={edit ? '제품 정보 수정' : '제품 정보 입력'}
         onBack={() => confirmLeaving('back')}
         trailingLabel="그만두기"
         onTrailingPress={() => confirmLeaving('quit')}
@@ -127,7 +218,7 @@ export function PostRequestScreen({
             {photos.map((photo, index) => (
               <View key={photo}>
                 <Thumbnail
-                  source={photo}
+                  source={photoSource(photo)}
                   size={64}
                   cornerStyle="curved"
                   accessibilityLabel={`제품 사진 ${index + 1}`}
@@ -216,7 +307,13 @@ export function PostRequestScreen({
         }}
       >
         <Button className="self-stretch" disabled={busy} onPress={submit}>
-          {busy ? '교환 요청 보내는 중…' : '교환 요청하기'}
+          {edit
+            ? busy
+              ? '수정 중…'
+              : '수정하기'
+            : busy
+              ? '교환 요청 보내는 중…'
+              : '교환 요청하기'}
         </Button>
       </View>
       <PhotoSelection
@@ -227,10 +324,10 @@ export function PostRequestScreen({
       />
       <Modal
         visible={leaveAction !== null}
-        title="작성을 중단할까요?"
-        description="작성된 내용은 저장되지 않아요."
+        title={edit ? '수정을 중단할까요?' : '작성을 중단할까요?'}
+        description={edit ? '수정한 내용은 저장되지 않아요.' : '작성된 내용은 저장되지 않아요.'}
         primary={{
-          label: '작성 중단',
+          label: edit ? '수정 중단' : '작성 중단',
           feedback: 'destructive',
           onPress: () => {
             closeDiscardConfirm();

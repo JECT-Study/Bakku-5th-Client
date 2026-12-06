@@ -22,6 +22,12 @@ export const reportReasonDetails = {
     title: '사기 의심',
     description: '사기가 의심되는 경우 신고해주세요.',
   },
+  // RP-1 ITEM_PROBLEM: 교환을 완료한 상대에게만 보여준다 (교환 내역 신고).
+  // TODO: Figma 에 이 사유의 문구가 없어 임시 문구. 디자인이 정해지면 맞춘다
+  item: {
+    title: '제품 문제',
+    description: '받은 제품이 설명과 다르거나 문제가 있는 경우 신고해주세요.',
+  },
   other: {
     title: '기타',
     description: '신고 내용을 자유롭게 적어주세요.',

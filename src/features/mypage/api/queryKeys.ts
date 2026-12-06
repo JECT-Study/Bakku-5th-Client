@@ -1,4 +1,4 @@
-import type { MyPostStatus } from './mypageApi';
+import type { ExchangeHistoryFilter, MyPostStatus } from './mypageApi';
 
 export const mypageKeys = {
   me: ['members', 'me'] as const,
@@ -15,4 +15,8 @@ export const mypageKeys = {
   completionCandidates: (postId: number) =>
     ['members', 'me', 'posts', postId, 'completion-candidates'] as const,
   notificationSettings: ['members', 'me', 'notification-settings'] as const,
+  /** G-04-1 교환 내역 전체 (다시 읽을 때) */
+  exchangeHistory: ['exchanges', 'history'] as const,
+  exchangeHistoryList: (filter: ExchangeHistoryFilter) =>
+    ['exchanges', 'history', filter] as const,
 };
