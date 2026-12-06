@@ -7,6 +7,7 @@ const { existsSync } = require('fs') as { existsSync: (path: string) => boolean 
 // 앱 기본 scheme(bakku)과 겹치면 bakku:// 링크가 모두 네이버 로그인으로 넘어가므로 따로 둔다.
 // login.tsx 의 serviceUrlSchemeIOS 와 같은 값이어야 한다.
 const NAVER_LOGIN_URL_SCHEME = 'bakkunaverlogin';
+const apiOrigin = process.env.EXPO_PUBLIC_API_URL?.trim().replace(/\/+$/, '');
 
 const kakaoAppKey = process.env.EXPO_PUBLIC_KAKAO_APP_KEY?.trim();
 if (!kakaoAppKey) {
@@ -37,7 +38,11 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     ...(hasAndroidFirebase && { googleServicesFile: ANDROID_GOOGLE_SERVICES }),
   },
   plugins: [
-    ...(config.plugins ?? []),
+    ...(config.plugins ?? []).map((plugin) =>
+      plugin === 'expo-router' && apiOrigin
+        ? (['expo-router', { origin: apiOrigin }] as [string, { origin: string }])
+        : plugin,
+    ),
     // iOS: 카카오톡 · 네이버 앱 로그인 후 돌아오는 URL 처리 (kakao-login · naver-login 보다 앞에 둔다)
     ['./plugins/withSocialLoginOpenUrl', { naverUrlScheme: NAVER_LOGIN_URL_SCHEME }],
     // 카카오 로그인: 네이티브 앱 키 · kakao{앱키} 리다이렉트 scheme · 카카오톡 앱 로그인 설정
