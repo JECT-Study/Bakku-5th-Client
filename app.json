@@ -40,7 +40,7 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": false,
+          "locationWhenInUsePermission": "바꾸는 위치 권한을 요청하지 않아요. 지도에서 교환 장소를 보여줄 때 기기의 지도 기능이 위치를 참고할 수 있어요.",
           "locationAlwaysPermission": false,
           "locationAlwaysAndWhenInUsePermission": false,
           "locationFullAccuracyPermission": false,
