@@ -10,10 +10,19 @@ import { getExchange, imageKeyFromUrl } from '../api/exchangeApi';
 import { exchangeKeys } from '../api/queryKeys';
 
 /** E-3 교환 요청에서 새로 작성한 물건 수정. 교환 요청 때 쓴 '제품 정보 입력' 화면을 수정 모드로 쓴다 */
-export function ChatOfferEditScreen({ exchangeId, itemId }: { exchangeId: number; itemId: number }) {
+export function ChatOfferEditScreen({
+  exchangeId,
+  itemId,
+}: {
+  exchangeId: number;
+  itemId: number;
+}) {
   const sessionId = useAuthStore((state) => state.sessionId);
   const enabled =
-    Number.isSafeInteger(exchangeId) && exchangeId > 0 && Number.isSafeInteger(itemId) && itemId > 0;
+    Number.isSafeInteger(exchangeId) &&
+    exchangeId > 0 &&
+    Number.isSafeInteger(itemId) &&
+    itemId > 0;
   const exchange = useQuery({
     queryKey: [...exchangeKeys.exchange(exchangeId), 'offer-edit', sessionId],
     queryFn: () => getExchange(exchangeId),

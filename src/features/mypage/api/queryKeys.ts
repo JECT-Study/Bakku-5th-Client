@@ -17,6 +17,5 @@ export const mypageKeys = {
   notificationSettings: ['members', 'me', 'notification-settings'] as const,
   /** G-04-1 교환 내역 전체 (다시 읽을 때) */
   exchangeHistory: ['exchanges', 'history'] as const,
-  exchangeHistoryList: (filter: ExchangeHistoryFilter) =>
-    ['exchanges', 'history', filter] as const,
+  exchangeHistoryList: (filter: ExchangeHistoryFilter) => ['exchanges', 'history', filter] as const,
 };
