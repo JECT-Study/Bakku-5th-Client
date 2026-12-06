@@ -2,7 +2,7 @@
 import * as AppleAuthentication from 'expo-apple-authentication';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Alert } from 'react-native';
+import { Alert, Platform } from 'react-native';
 
 import { useAuthStore } from '@/shared/api/useAuthStore';
 import {
@@ -27,15 +27,29 @@ const restrictionMessages = {
   },
 };
 
+// 웹에서는 Apple 로그인 버튼을 보여주기만 하고, 누르면 앱에서 이용하라고 안내한다
+// (expo-apple-authentication 은 iOS 전용이라 웹에서는 로그인할 수 없다)
+const APPLE_WEB_NOTICE = {
+  title: 'Apple 로그인은 앱에서 이용할 수 있어요',
+  description: 'iPhone 의 바꾸 앱에서 Apple 로 시작해 주세요.',
+};
+
 export default function Login() {
   const router = useRouter();
   const [restrictionCode, setRestrictionCode] = useState<SocialLoginRestrictedError['code'] | null>(
     null,
   );
-  const restriction = restrictionCode ? restrictionMessages[restrictionCode] : undefined;
-  const closeRestrictionModal = () => setRestrictionCode(null);
-  // Apple 로그인은 iOS 에서만 지원된다 (Android · 웹은 false)
+  const [appleWebNoticeVisible, setAppleWebNoticeVisible] = useState(false);
+  const notice =
+    (restrictionCode ? restrictionMessages[restrictionCode] : undefined) ??
+    (appleWebNoticeVisible ? APPLE_WEB_NOTICE : undefined);
+  const closeNoticeModal = () => {
+    setRestrictionCode(null);
+    setAppleWebNoticeVisible(false);
+  };
+  // Apple 로그인은 iOS 에서만 지원된다 (Android · 웹은 false). 웹은 버튼만 보여준다.
   const [appleAvailable, setAppleAvailable] = useState(false);
+  const showAppleButton = appleAvailable || Platform.OS === 'web';
   useEffect(() => {
     AppleAuthentication.isAvailableAsync()
       .then(setAppleAvailable)
@@ -66,11 +80,15 @@ export default function Login() {
     throw new Error('서버에서 로그인 정보를 받지 못했습니다.');
   };
   const handleKakaoLogin = async () => {
+    console.log('[DBG-auth] kakao pressed');
     try {
       const { login } = await import('@react-native-seoul/kakao-login');
+      console.log('[DBG-auth] kakao module loaded');
       const { accessToken } = await login();
+      console.log('[DBG-auth] kakao login done');
       await authenticate('kakao', { socialAccessToken: accessToken });
     } catch (error: unknown) {
+      console.log('[DBG-auth] kakao error', error instanceof Error ? error.message : error);
       Alert.alert(
         '카카오 로그인 실패',
         error instanceof Error ? error.message : '잠시 후 다시 시도해 주세요.',
@@ -117,6 +135,10 @@ export default function Login() {
     }
   };
   const handleAppleLogin = async () => {
+    if (Platform.OS === 'web') {
+      setAppleWebNoticeVisible(true);
+      return;
+    }
     try {
       const { identityToken, authorizationCode } = await AppleAuthentication.signInAsync({
         requestedScopes: [AppleAuthentication.AppleAuthenticationScope.EMAIL],
@@ -138,15 +160,15 @@ export default function Login() {
       <LoginLayout
         onKakao={handleKakaoLogin}
         onNaver={handleNaverLogin}
-        onApple={appleAvailable ? handleAppleLogin : undefined}
+        onApple={showAppleButton ? handleAppleLogin : undefined}
       />
       <Modal
-        visible={restriction !== undefined}
-        title={restriction?.title}
-        description={restriction?.description}
+        visible={notice !== undefined}
+        title={notice?.title}
+        description={notice?.description}
         maxWidth={311}
-        primary={{ label: '확인', onPress: closeRestrictionModal }}
-        onRequestClose={closeRestrictionModal}
+        primary={{ label: '확인', onPress: closeNoticeModal }}
+        onRequestClose={closeNoticeModal}
       />
     </>
   );

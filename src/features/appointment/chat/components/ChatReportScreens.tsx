@@ -20,6 +20,7 @@ const REASON_CODE: Record<ReportReason, ReportReasonCode> = {
   external: 'EXTERNAL_TRADE',
   inappropriate: 'INAPPROPRIATE_CONTENT',
   fraud: 'FRAUD',
+  item: 'ITEM_PROBLEM',
   other: 'OTHER',
 };
 

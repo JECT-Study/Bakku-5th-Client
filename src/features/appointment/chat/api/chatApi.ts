@@ -209,7 +209,12 @@ export function leaveChatRoom(chatRoomId: number) {
 }
 
 export type ReportReasonCode =
-  'SALES_INDUCEMENT' | 'EXTERNAL_TRADE' | 'INAPPROPRIATE_CONTENT' | 'FRAUD' | 'OTHER';
+  | 'SALES_INDUCEMENT'
+  | 'EXTERNAL_TRADE'
+  | 'INAPPROPRIATE_CONTENT'
+  | 'FRAUD'
+  | 'ITEM_PROBLEM'
+  | 'OTHER';
 
 /** Swagger user RP-1 채팅방 신고. 같은 방은 한 번만 신고할 수 있다. detail 은 OTHER 일 때만 (1~300자) */
 export function reportChatRoom(

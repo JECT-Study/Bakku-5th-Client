@@ -106,14 +106,18 @@ export function ChatOfferScreen({ exchangeId, itemId }: { exchangeId: number; it
       <ChatPostEditSheet
         visible={isMine && menuOpen}
         onClose={() => setMenuOpen(false)}
-        onEdit={() =>
-          Alert.alert(
-            '교환 물건 수정',
-            item?.editable
-              ? '교환 요청에서 새로 작성한 물건의 수정은 준비 중이에요.'
-              : '지금은 이 물건을 수정할 수 없어요.',
-          )
-        }
+        onEdit={() => {
+          setMenuOpen(false);
+          // E-3: 확정된 약속이 있으면 서버가 editable=false 로 준다
+          if (item?.editable) {
+            router.push({
+              pathname: '/chat/offer-edit',
+              params: { exchangeId: String(exchangeId), itemId: String(itemId) },
+            });
+          } else {
+            Alert.alert('교환 물건 수정', '약속이 확정된 뒤에는 수정할 수 없어요.');
+          }
+        }}
       />
     </View>
   );

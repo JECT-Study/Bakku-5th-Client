@@ -43,7 +43,8 @@ const searchFilters = [
 ] as const;
 const writeButtonSize = 56;
 const writeButtonScreenBottom = 106;
-const bottomTabBarHeight = 48;
+// BottomNavigation 탭 높이 (피그마 56)
+const bottomTabBarHeight = 56;
 const refreshScrollDistance = 48;
 
 function PostSeparator() {

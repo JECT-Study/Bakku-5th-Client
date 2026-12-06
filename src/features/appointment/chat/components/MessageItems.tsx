@@ -116,7 +116,7 @@ function ItemCard({ item, onPress }: { item: ExchangeItem; onPress?: () => void 
       <View className="flex-row items-center gap-2.5 rounded-16 bg-surface-standard px-2.5 py-3">
         <Text
           numberOfLines={1}
-          className="flex-1 font-sans text-body-md font-medium text-object-bolder"
+          className="flex-1 font-sans text-body-md font-medium text-object-boldest"
         >
           {item.name}
         </Text>

@@ -46,13 +46,11 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       : []),
     // 네이버 로그인(iOS): 네이버 앱 로그인 scheme 조회 · 로그인 후 돌아올 URL scheme
     ['@react-native-seoul/naver-login', { urlScheme: NAVER_LOGIN_URL_SCHEME }],
-    // 네이버 지도: 지도 키를 AndroidManifest / Info.plist 에 넣고 위치 권한을 추가한다
+    // 네이버 지도: 지도 키를 AndroidManifest / Info.plist 에 넣는다.
+    // 위치 권한은 요청하지 않는다 (app.json 의 expo-location 설정 · android.blockedPermissions 참고)
     [
       '@mj-studio/react-native-naver-map',
-      {
-        client_id: process.env.EXPO_PUBLIC_NAVER_MAP_CLIENT_ID,
-        android: { ACCESS_FINE_LOCATION: true, ACCESS_COARSE_LOCATION: true },
-      },
+      { client_id: process.env.EXPO_PUBLIC_NAVER_MAP_CLIENT_ID },
     ],
     // FCM: Firebase 설정 파일을 네이티브 프로젝트에 넣고 메시지 수신 서비스를 등록한다
     ...(hasFirebase ? ['@react-native-firebase/app', '@react-native-firebase/messaging'] : []),

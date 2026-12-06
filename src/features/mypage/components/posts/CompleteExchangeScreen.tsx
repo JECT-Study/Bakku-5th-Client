@@ -82,14 +82,14 @@ function CandidateRow({
         <View className="flex-1 gap-1">
           <Text
             numberOfLines={1}
-            className="font-sans text-[16px] leading-[22px] tracking-[-0.16px] text-[#2E303D]"
+            className="font-sans text-label-lg font-semibold text-object-bold"
             style={{ includeFontPadding: false }}
           >
             {candidate.itemName}
           </Text>
           <Text
             numberOfLines={1}
-            className="font-sans text-[14px] leading-5 tracking-[-0.14px] text-[#00051E8D]"
+            className="font-sans text-label-md font-normal text-object-alternative"
             style={{ includeFontPadding: false }}
           >
             {candidate.nickname}
@@ -183,13 +183,13 @@ export function CompleteExchangeScreen({ postId, title }: CompleteExchangeScreen
           <View className="gap-3 pb-2">
             <Text
               accessibilityRole="header"
-              className="font-sans text-[24px] leading-8 tracking-[-0.48px] text-[#2E303D]"
+              className="font-sans text-title-3 font-bold text-object-bold"
               style={{ includeFontPadding: false }}
             >
               어떤 제품과 교환했나요?
             </Text>
             <Text
-              className="font-sans text-[16px] leading-[26px] text-[#00051E8D]"
+              className="font-sans text-body-lg font-normal text-object-alternative"
               style={{ includeFontPadding: false }}
             >
               {title

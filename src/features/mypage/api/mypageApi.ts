@@ -6,7 +6,8 @@ import { apiData } from '@/shared/api/client';
 //               MB-8 노쇼 기록 · BL-2 차단 목록 · BL-3 차단 해제
 // Swagger post: PO-13 내 게시글 목록 · 탭별 개수
 // Swagger chat: 게시글별 받은 요청 채팅 목록
-// Swagger exchange: G-02-3 교환 완료로 바꾸기 · 후보 조회
+// Swagger exchange: G-02-3 교환 완료로 바꾸기 · 후보 조회 · G-04-1 교환 내역
+// Swagger user: RP-1 신고하기 (교환 내역에서 상대 회원 신고)
 // Swagger notification: NT-5 알림 설정 조회 · NT-6 알림 설정 변경
 
 /** 매너 지표 구간. 서버가 점수로 정해서 준다 */
@@ -225,4 +226,62 @@ export function getBlockedMembers(size = 50) {
 /** BL-3 차단 해제 */
 export function unblockMember(userId: number) {
   return apiData<unknown>({ method: 'DELETE', url: `/v1/members/me/blocks/${userId}` });
+}
+
+/** G-04-1 결과. NOT_MET_OR_CANCELED: 못 함 · 취소 */
+export type ExchangeHistoryResult = 'COMPLETED' | 'NOT_MET_OR_CANCELED';
+export type ExchangeHistoryFilter = 'ALL' | ExchangeHistoryResult;
+
+/** G-04-1 교환 내역 한 줄 */
+export type ExchangeHistoryItemResponse = {
+  exchangeId: number;
+  /** 들어갈 수 있는 채팅방. 나갔거나 없으면 null */
+  chatRoomId: number | null;
+  chatRoomAvailable: boolean;
+  /** 내 제품명 목록 */
+  myItemNames: string[];
+  /** 상대 제품명 */
+  counterpartItemName: string;
+  /** 상대가 탈퇴해도 null 이 아니다 */
+  counterpartMemberId: number;
+  /** 탈퇴했으면 '탈퇴한 사용자' */
+  counterpartNickname: string;
+  result: ExchangeHistoryResult;
+  /** 완료는 교환 완료 시각, 못 함 · 취소는 대표 약속이 끝난 시각 */
+  completedAt: string;
+  /** 상대가 확인하지 않아 자동 완료된 건. COMPLETED 일 때만 true */
+  autoCompleted: boolean;
+};
+
+export type ExchangeHistoryPageResponse = {
+  items: ExchangeHistoryItemResponse[];
+  nextCursor: string | null;
+  hasNext: boolean;
+};
+
+/** G-04-1 교환 내역. 내가 게시했거나 요청한 끝난 교환을 최신순으로 20개씩 */
+export function getExchangeHistory(result: ExchangeHistoryFilter, cursor?: string) {
+  return apiData<ExchangeHistoryPageResponse>({
+    method: 'GET',
+    url: '/v1/exchanges/history',
+    params: { result, cursor, size: 20 },
+  });
+}
+
+/** RP-1 신고 사유. ITEM_PROBLEM 은 교환을 완료한 상대에게만 보여준다 */
+export type MemberReportReason =
+  | 'SALES_INDUCEMENT'
+  | 'EXTERNAL_TRADE'
+  | 'INAPPROPRIATE_CONTENT'
+  | 'FRAUD'
+  | 'ITEM_PROBLEM'
+  | 'OTHER';
+
+/** RP-1 회원 신고. 같은 대상은 한 번만 (REPORT_002). detail 은 OTHER 일 때만 (1~300자) */
+export function reportMember(memberId: number, reason: MemberReportReason, detail: string | null) {
+  return apiData<{ reportId: number }>({
+    method: 'POST',
+    url: '/v1/reports',
+    data: { targetType: 'MEMBER', targetId: memberId, reason, detail },
+  });
 }
