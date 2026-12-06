@@ -12,7 +12,7 @@ import { GradeIcon } from '../common/GradeIcon';
 
 // G1-1 내 프로필 등급 카드 (3376:49236 · 등급별 색 3627:52036)
 
-// TODO: 점수의 최댓값은 Swagger · Figma 에 없다. Figma 에서 100점이 가득 찬 바라서 100 으로 그린다
+// 점수의 최댓값은 Swagger · Figma 에 없다. Figma 에서 100점이 가득 찬 바라서 100 으로 그린다
 const MAX_SCORE = 100;
 
 /** 점수 바: 높이 8. 바탕 object/inverse/neutral 위에 등급 색을 점수만큼 채운다 */

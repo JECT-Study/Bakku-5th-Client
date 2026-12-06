@@ -47,7 +47,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     // 네이버 로그인(iOS): 네이버 앱 로그인 scheme 조회 · 로그인 후 돌아올 URL scheme
     ['@react-native-seoul/naver-login', { urlScheme: NAVER_LOGIN_URL_SCHEME }],
     // 네이버 지도: 지도 키를 AndroidManifest / Info.plist 에 넣는다.
-    // 위치 권한은 요청하지 않는다 (app.json 의 expo-location 설정 · android.blockedPermissions 참고)
+    // 위치 권한은 요청하지 않는다 (app.json 의 expo-location 설정 · android.blockedPermissions 참고).
+    // 다만 iOS 는 지도 SDK · expo-location 이 위치 API 를 참조해서 NSLocationWhenInUseUsageDescription
+    // 문구가 없으면 업로드 때 ITMS-90683 경고가 온다. 그래서 그 문구 하나만 넣어 둔다 (팝업은 뜨지 않는다).
     [
       '@mj-studio/react-native-naver-map',
       { client_id: process.env.EXPO_PUBLIC_NAVER_MAP_CLIENT_ID },
