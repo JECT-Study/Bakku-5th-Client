@@ -1,6 +1,6 @@
+﻿import { Modal } from '@/shared/components/display/Modal';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import { useRouter } from 'expo-router';
-import { Modal } from '@/shared/components/display/Modal';
 import { useEffect, useState } from 'react';
 import { Alert, Platform } from 'react-native';
 
@@ -114,8 +114,12 @@ export default function Login() {
         // app.config.ts 의 NAVER_LOGIN_URL_SCHEME · 네이버 개발자센터 iOS URL Scheme 과 같은 값
         serviceUrlSchemeIOS: 'bakkunaverlogin',
         // 네이버 앱이 있으면 앱으로 먼저 로그인한다
-        disableNaverAppAuthIOS: false,
+        // disableNaverAppAuthIOS: false,
+        // iOS에서는 앱 내 네이버 인증 화면을 사용한다.
+        disableNaverAppAuthIOS: true,
       });
+      // SDK에 저장된 토큰이 있으면 인증 화면 없이 성공할 수 있다.
+      await NaverLogin.logout();
       const { successResponse, failureResponse } = await NaverLogin.login();
       if (successResponse?.accessToken) {
         await authenticate('naver', { socialAccessToken: successResponse.accessToken });
