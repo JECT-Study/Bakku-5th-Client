@@ -16,7 +16,12 @@ const font = { fontFamily: 'Pretendard', includeFontPadding: false };
 const SIGNUP_TERMS = [
   { key: 'AGE_14', linkKey: null, title: '만 14세 이상입니다.', required: true },
   { key: 'SERVICE', linkKey: 'SERVICE', title: '서비스 이용약관', required: true },
-  { key: 'PRIVACY_COLLECTION', linkKey: 'PRIVACY_POLICY', title: '개인정보 수집 이용', required: true },
+  {
+    key: 'PRIVACY_COLLECTION',
+    linkKey: 'PRIVACY_POLICY',
+    title: '개인정보 수집 이용',
+    required: true,
+  },
   { key: 'GENDER', linkKey: 'GENDER', title: '성별 정보 수집 이용', required: false },
   { key: 'MARKETING', linkKey: 'MARKETING', title: '광고성 정보 수신 동의', required: false },
 ] as const;
@@ -99,11 +104,13 @@ export default function Terms() {
     setAgreements(
       terms.flatMap(({ serverTerm, id }) =>
         serverTerm
-          ? [{
-              termsType: serverTerm.termsType,
-              version: serverTerm.version,
-              agreed: agreedTermIds.includes(id),
-            }]
+          ? [
+              {
+                termsType: serverTerm.termsType,
+                version: serverTerm.version,
+                agreed: agreedTermIds.includes(id),
+              },
+            ]
           : [],
       ),
     );
