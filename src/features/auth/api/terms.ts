@@ -18,6 +18,7 @@ const FALLBACK_URLS: Record<string, string> = {
   SERVICE: 'https://checker-talon-55e.notion.site/426f389681bb80099d26d44ec8b1f98f',
   PRIVACY_POLICY: 'https://checker-talon-55e.notion.site/426f389681bb80fd9dbaf2885d323ef4',
   MARKETING: 'https://checker-talon-55e.notion.site/426f389681bb80b090fce80ecd696bd6',
+  GENDER : 'https://checker-talon-55e.notion.site/426f389681bb80bfae40ee6ee1550ba3'
 };
 
 /** 약관 본문 주소. 서버 url 이 먼저고, 열 수 없는 값이면 공개 문서. 둘 다 없으면 null */

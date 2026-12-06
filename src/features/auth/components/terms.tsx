@@ -1,9 +1,9 @@
 import { Button, IconButton } from '@/shared/components';
 import { useQuery } from '@tanstack/react-query';
-import { CaretLeftIcon } from 'phosphor-react-native/src/icons/CaretLeft';
-import { CaretRightIcon } from 'phosphor-react-native/src/icons/CaretRight';
 import { router, Stack, useFocusEffect } from 'expo-router';
 import { openBrowserAsync } from 'expo-web-browser';
+import { CaretLeftIcon } from 'phosphor-react-native/src/icons/CaretLeft';
+import { CaretRightIcon } from 'phosphor-react-native/src/icons/CaretRight';
 import { useCallback, useState } from 'react';
 import { Alert, BackHandler, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -13,6 +13,13 @@ import { useSignupStore } from '@/features/auth/store/useSignupStore';
 import Profile from './profile';
 
 const font = { fontFamily: 'Pretendard', includeFontPadding: false };
+const SIGNUP_TERMS = [
+  { key: 'AGE_14', linkKey: null, title: '만 14세 이상입니다.', required: true },
+  { key: 'SERVICE', linkKey: 'SERVICE', title: '서비스 이용약관', required: true },
+  { key: 'PRIVACY_COLLECTION', linkKey: 'PRIVACY_POLICY', title: '개인정보 수집 이용', required: true },
+  { key: 'GENDER', linkKey: 'GENDER', title: '성별 정보 수집 이용', required: false },
+  { key: 'MARKETING', linkKey: 'MARKETING', title: '광고성 정보 수신 동의', required: false },
+] as const;
 
 function Checkbox({ checked }: { checked: boolean }) {
   return (
@@ -50,16 +57,30 @@ export default function Terms() {
     queryKey: ['terms'],
     queryFn: ({ signal }) => getTerms(signal),
   });
-  const terms = (termsQuery.data ?? [])
+  const publishedTerms = termsQuery.data ?? [];
+  const serverTerms = publishedTerms
     .filter((term) => term.signupConsent === 'REQUIRED' || term.signupConsent === 'OPTIONAL')
     .map((term) => ({
       ...term,
       id: `${term.termsType}:${term.version}`,
-      required: term.signupConsent === 'REQUIRED',
     }));
+  const terms = SIGNUP_TERMS.map(({ key, linkKey, title, required }) => {
+    const serverTerm = serverTerms.find((term) => term.termsType === key);
+    const linkTerm = publishedTerms.find((term) => term.termsType === linkKey);
+    return {
+      id: serverTerm?.id ?? `local:${key}`,
+      title,
+      required,
+      serverTerm,
+      url: linkKey ? termsUrl(linkKey, linkTerm?.url) : null,
+    };
+  });
+  const hasRequiredServerTerms = terms.every(
+    (term) => !term.required || term.serverTerm !== undefined,
+  );
   const allChecked = terms.length > 0 && terms.every((term) => agreedTermIds.includes(term.id));
   const canContinue =
-    terms.length > 0 &&
+    hasRequiredServerTerms &&
     !termsQuery.isFetching &&
     !termsQuery.isError &&
     terms.every((term) => !term.required || agreedTermIds.includes(term.id));
@@ -76,11 +97,15 @@ export default function Terms() {
   const continueToProfile = () => {
     if (!canContinue) return;
     setAgreements(
-      terms.map(({ termsType, version, id }) => ({
-        termsType,
-        version,
-        agreed: agreedTermIds.includes(id),
-      })),
+      terms.flatMap(({ serverTerm, id }) =>
+        serverTerm
+          ? [{
+              termsType: serverTerm.termsType,
+              version: serverTerm.version,
+              agreed: agreedTermIds.includes(id),
+            }]
+          : [],
+      ),
     );
     setStep('profile');
   };
@@ -136,7 +161,7 @@ export default function Terms() {
           <Text style={font} accessibilityLiveRegion="polite">
             약관을 불러오는 중이에요.
           </Text>
-        ) : termsQuery.isError || terms.length === 0 ? (
+        ) : termsQuery.isError || !hasRequiredServerTerms ? (
           <View className="gap-2">
             <Text style={font}>약관 목록을 불러오지 못했어요.</Text>
             <Button onPress={() => void termsQuery.refetch()}>다시 시도</Button>
@@ -173,7 +198,7 @@ export default function Terms() {
                         <Text style={{ color: term.required ? '#9C43FF' : '#99A1AF' }}>
                           ({term.required ? '필수' : '선택'})
                         </Text>
-                        {` ${term.title.replace(/\s*\((필수|선택)\)\s*$/, '')}`}
+                        {` ${term.title}`}
                       </Text>
                     </Pressable>
                     {term.url && (
@@ -182,7 +207,7 @@ export default function Terms() {
                         size="lg"
                         hierarchy="tertiary"
                         accessibilityLabel={`${term.title} 내용 보기`}
-                        onPress={() => void openTerm(termsUrl(term.termsType, term.url))}
+                        onPress={() => void openTerm(term.url)}
                         className="h-11 w-5 items-center justify-center self-center"
                       />
                     )}
