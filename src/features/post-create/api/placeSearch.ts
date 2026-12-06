@@ -1,3 +1,9 @@
+import Constants from 'expo-constants';
+import { geocodeAsync, reverseGeocodeAsync } from 'expo-location';
+import { Platform } from 'react-native';
+
+import { getExchangeRegion } from '../utils/exchangeRegion';
+
 export type PlaceResult = {
   id: string;
   name: string;
@@ -10,8 +16,37 @@ export type PlaceResult = {
 
 export class PlaceSearchConnectionError extends Error {}
 
+export const usesDevicePlaceSearch =
+  Platform.OS === 'ios' && !__DEV__ && !Constants.expoConfig?.extra?.router?.origin;
+
 export async function searchPlaces(query: string, signal?: AbortSignal): Promise<PlaceResult[]> {
-  const response = await fetch(`/api/places?query=${encodeURIComponent(query.trim())}`, {
+  const text = query.trim();
+  if (usesDevicePlaceSearch) {
+    const [point] = await geocodeAsync(text);
+    if (!point || signal?.aborted) return [];
+
+    const { latitude, longitude } = point;
+    const [place] = await reverseGeocodeAsync({ latitude, longitude });
+    if (signal?.aborted) return [];
+
+    const region = [...new Set([place?.region, place?.city, place?.subregion, place?.district])]
+      .filter(Boolean)
+      .join(' ');
+    const address = [region, place?.street, place?.streetNumber].filter(Boolean).join(' ');
+    return [
+      {
+        id: `${latitude},${longitude}`,
+        name: place?.name || text,
+        address: address || text,
+        regionName: getExchangeRegion(region) || getExchangeRegion(text),
+        category: '주소',
+        latitude,
+        longitude,
+      },
+    ];
+  }
+
+  const response = await fetch(`/api/places?query=${encodeURIComponent(text)}`, {
     signal,
   }).catch((cause: unknown) => {
     if (signal?.aborted) throw cause;
