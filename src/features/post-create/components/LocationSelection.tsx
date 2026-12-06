@@ -16,7 +16,6 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { getQuickCurrentLocation } from '@/features/home/utils/currentLocation';
 import { searchPlaces } from '../api/placeSearch';
 import { getExchangeRegion } from '../utils/exchangeRegion';
 import MapCanvas, { type MapPoint } from '@/features/home/components/MapCanvas';
@@ -60,9 +59,6 @@ export default function LocationSelection({
   };
   const [selectedHub, setSelectedHub] = useState('');
   const [searching, setSearching] = useState(false);
-  const [locating, setLocating] = useState(!initialPoint);
-  const [locationError, setLocationError] = useState('');
-  const [currentLocation, setCurrentLocation] = useState<MapPoint>();
   const [moving, setMoving] = useState(false);
   const [showMapHint, setShowMapHint] = useState(true);
   const [address, setAddress] = useState({
@@ -87,43 +83,7 @@ export default function LocationSelection({
   const searchRequest = useRef(0);
 
   useEffect(() => {
-    if (initialPoint) return;
     let active = true;
-    void (async () => {
-      try {
-        const permission = await Location.requestForegroundPermissionsAsync();
-        if (!permission.granted) {
-          if (active) setLocationError('현재 위치를 보려면 위치 권한을 허용해 주세요.');
-          return;
-        }
-        const current = await getQuickCurrentLocation();
-        if (active)
-          setCurrentLocation({
-            latitude: current.coords.latitude,
-            longitude: current.coords.longitude,
-          });
-        if (active && !userSelected.current) {
-          setAddressPending(true);
-          setPoint({ latitude: current.coords.latitude, longitude: current.coords.longitude });
-        }
-      } catch {
-        // Keep the map available; its initial center is an overview, not a GPS fix.
-        if (active)
-          setLocationError(
-            '현재 위치를 확인하지 못했어요. 지역을 검색하거나 내 위치 버튼으로 다시 시도해 주세요.',
-          );
-      } finally {
-        if (active) setLocating(false);
-      }
-    })();
-    return () => {
-      active = false;
-    };
-  }, [initialPoint]);
-
-  useEffect(() => {
-    let active = true;
-    if (locating) return;
     const timer = setTimeout(() => {
       void (async () => {
         const coordinateText = `${point.latitude.toFixed(5)}, ${point.longitude.toFixed(5)}`;
@@ -134,28 +94,25 @@ export default function LocationSelection({
           ready: true,
         };
         try {
-          if (Platform.OS !== 'web') {
-            const permission = await Location.requestForegroundPermissionsAsync();
-            if (permission.granted) {
-              const [result] = await Location.reverseGeocodeAsync({
-                latitude: point.latitude,
-                longitude: point.longitude,
-              });
-              if (result) {
-                const region = [
-                  ...new Set([result.region, result.city, result.district].filter(Boolean)),
-                ].join(' ');
-                const street = [result.street, result.streetNumber].filter(Boolean).join(' ');
-                next = {
-                  primary:
-                    [region, result.name || street].filter(Boolean).join(' ') || coordinateText,
-                  secondary: [region, street].filter(Boolean).join(' ') || coordinateText,
-                  regionName: getExchangeRegion(
-                    [region, result.subregion].filter(Boolean).join(' '),
-                  ),
-                  ready: true,
-                };
-              }
+          // 위치 권한을 요청하지 않는다. iOS 는 권한 없이 주소를 찾을 수 있지만
+          // Android 는 권한이 있어야 해서, Android 에서는 장소 검색으로 고르게 한다.
+          if (Platform.OS === 'ios') {
+            const [result] = await Location.reverseGeocodeAsync({
+              latitude: point.latitude,
+              longitude: point.longitude,
+            });
+            if (result) {
+              const region = [
+                ...new Set([result.region, result.city, result.district].filter(Boolean)),
+              ].join(' ');
+              const street = [result.street, result.streetNumber].filter(Boolean).join(' ');
+              next = {
+                primary:
+                  [region, result.name || street].filter(Boolean).join(' ') || coordinateText,
+                secondary: [region, street].filter(Boolean).join(' ') || coordinateText,
+                regionName: getExchangeRegion([region, result.subregion].filter(Boolean).join(' ')),
+                ready: true,
+              };
             }
           }
         } catch {
@@ -182,7 +139,7 @@ export default function LocationSelection({
       active = false;
       clearTimeout(timer);
     };
-  }, [point.latitude, point.longitude, locating]);
+  }, [point.latitude, point.longitude]);
 
   const selectPoint = (coordinate: MapPoint) => {
     setMoving(false);
@@ -223,7 +180,7 @@ export default function LocationSelection({
   };
 
   const canConfirm =
-    Platform.OS !== 'web' && !locating && address.ready && !addressPending && !moving && !searching;
+    Platform.OS !== 'web' && address.ready && !addressPending && !moving && !searching;
   return (
     <View
       className="flex-1 bg-white"
@@ -310,27 +267,17 @@ export default function LocationSelection({
         </ScrollView>
       </View>
       <View className="flex-1 overflow-hidden">
-        {locating ? (
-          <View className="flex-1 items-center justify-center gap-3 bg-[#F3F4F6]">
-            <ActivityIndicator color="#364153" />
-            <Text className="font-sans text-[14px] text-[#6A7282]">
-              현재 위치를 확인하고 있어요…
-            </Text>
-          </View>
-        ) : (
-          <MapCanvas
-            point={point}
-            userLocation={currentLocation}
-            centerSelection
-            onSelect={selectPoint}
-            onCameraMove={() => {
-              setShowMapHint(false);
-              userSelected.current = true;
-              setMoving(true);
-            }}
-          />
-        )}
-        {showMapHint && !locating && (
+        <MapCanvas
+          point={point}
+          centerSelection
+          onSelect={selectPoint}
+          onCameraMove={() => {
+            setShowMapHint(false);
+            userSelected.current = true;
+            setMoving(true);
+          }}
+        />
+        {showMapHint && (
           <View
             pointerEvents="none"
             style={{
@@ -365,26 +312,6 @@ export default function LocationSelection({
                 지도를 움직여서 선택해보세요
               </Text>
             </View>
-          </View>
-        )}
-        {!!locationError && (
-          <View
-            style={{
-              position: 'absolute',
-              left: 16,
-              right: 16,
-              bottom: 32,
-              padding: 8,
-              borderRadius: 8,
-              backgroundColor: '#FFFFFF',
-            }}
-          >
-            <Text
-              className="font-sans"
-              style={{ fontSize: 12, lineHeight: 18, textAlign: 'center', color: '#6A7282' }}
-            >
-              {locationError}
-            </Text>
           </View>
         )}
       </View>
