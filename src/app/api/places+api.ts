@@ -5,8 +5,8 @@ export async function GET(request: Request) {
   if (params.get('diagnostics') === '1') {
     return Response.json(
       {
-        clientIdConfigured: Boolean(process.env.NAVER_SEARCH_CLIENT_ID?.trim()),
-        clientSecretConfigured: Boolean(process.env.NAVER_SEARCH_CLIENT_SECRET?.trim()),
+        clientIdConfigured: Boolean(process.env.EXPO_PUBLIC_NAVER_SEARCH_CLIENT_ID?.trim()),
+        clientSecretConfigured: Boolean(process.env.EXPO_PUBLIC_NAVER_SEARCH_CLIENT_SECRET?.trim()),
       },
       { headers: { 'Cache-Control': 'no-store' } },
     );

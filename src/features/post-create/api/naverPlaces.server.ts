@@ -48,8 +48,8 @@ export function normalizeNaverPlaces(items: NaverPlace[]) {
 
 export async function findNaverPlaces(query: string) {
   query = query.trim().replace(/\s+/g, ' ');
-  const clientId = process.env.NAVER_SEARCH_CLIENT_ID;
-  const clientSecret = process.env.NAVER_SEARCH_CLIENT_SECRET;
+  const clientId = process.env.EXPO_PUBLIC_NAVER_SEARCH_CLIENT_ID;
+  const clientSecret = process.env.EXPO_PUBLIC_NAVER_SEARCH_CLIENT_SECRET;
   if (!clientId || !clientSecret)
     return Response.json({ message: '장소 검색 서버 설정이 필요해요.' }, { status: 503 });
   try {
