@@ -3,7 +3,8 @@ import { WarningCircleIcon } from 'phosphor-react-native/src/icons/WarningCircle
 import {
   PlaceSearchConnectionError,
   searchPlaces,
-  usesDevicePlaceSearch,
+  PLACE_SEARCH_MAX_LENGTH,
+  PLACE_SEARCH_MIN_LENGTH,
   type PlaceResult,
 } from '../api/placeSearch';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
@@ -20,32 +21,6 @@ type Props = {
 
 export default function LocationSearch({ initialQuery, modalShown, onBack, onSelect }: Props) {
   const insets = useSafeAreaInsets();
-  const [diagnostics, setDiagnostics] = useState('검색 서버 설정 확인 중…');
-  useEffect(() => {
-    if (!modalShown || usesDevicePlaceSearch) return;
-    const controller = new AbortController();
-    void fetch('/api/places?diagnostics=1', { signal: controller.signal })
-      .then(async (response) => {
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        const { clientIdConfigured, clientSecretConfigured } = await response.json();
-        if (
-          typeof clientIdConfigured !== 'boolean' ||
-          typeof clientSecretConfigured !== 'boolean'
-        ) {
-          throw new Error('설정 확인 응답 없음');
-        }
-        if (controller.signal.aborted) return;
-        setDiagnostics(
-          `검색 서버 · Client ID ${clientIdConfigured ? '설정됨' : '없음'} · Secret ${clientSecretConfigured ? '설정됨' : '없음'}`,
-        );
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) {
-          setDiagnostics('검색 서버 키 확인 불가 · 서버 연결 또는 배포 상태를 확인해 주세요.');
-        }
-      });
-    return () => controller.abort();
-  }, [modalShown]);
   const searchInput = useRef<ComponentRef<typeof TextInput>>(null);
   useEffect(() => {
     if (!modalShown) return;
@@ -60,25 +35,24 @@ export default function LocationSearch({ initialQuery, modalShown, onBack, onSel
   const request = useRef(0);
   const text = query.trim();
   const results = remoteResults;
-  const [submission, setSubmission] = useState<{ text: string } | null>(null);
-  const searchText = usesDevicePlaceSearch ? submission?.text : query;
+  const [submission, setSubmission] = useState(0);
+  const canSearch = text.length >= PLACE_SEARCH_MIN_LENGTH && text.length <= PLACE_SEARCH_MAX_LENGTH;
   const search = () => {
     Keyboard.dismiss();
-    if (!text) return;
+    if (!canSearch) return;
     setStatus(null);
     setLoading(true);
-    setSubmission({ text });
+    setSubmission((count) => count + 1);
   };
   useEffect(() => {
-    const searchQuery = searchText?.trim();
-    if (!searchQuery) return;
+    if (!modalShown || !canSearch) return;
     const controller = new AbortController();
     const id = ++request.current;
     const timer = setTimeout(
       () => {
         setLoading(true);
         setStatus(null);
-        void searchPlaces(searchQuery, controller.signal)
+        void searchPlaces(text, controller.signal)
           .then((places) => {
             if (id !== request.current || controller.signal.aborted) return;
             setRemoteResults(places);
@@ -93,13 +67,13 @@ export default function LocationSearch({ initialQuery, modalShown, onBack, onSel
             if (id === request.current && !controller.signal.aborted) setLoading(false);
           });
       },
-      usesDevicePlaceSearch ? 0 : 400,
+      400,
     );
     return () => {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [searchText, submission]);
+  }, [canSearch, modalShown, submission, text]);
 
   return (
     <View
@@ -119,25 +93,23 @@ export default function LocationSearch({ initialQuery, modalShown, onBack, onSel
           leadingIconVisible: true,
           className: '!bg-[#00264E0D]',
           accessibilityLabel: '장소 검색',
-          placeholder: usesDevicePlaceSearch ? '도로명 주소 검색' : '장소, 지하철, 주소 검색',
+          placeholder: '장소, 지하철, 주소 검색',
           placeholderTextColor: '#000A3161',
           value: query,
           onSubmitEditing: search,
           onChangeText: (text) => {
+            if (text.trim() === query.trim()) {
+              setQuery(text);
+              return;
+            }
             request.current++;
             setQuery(text);
-            setSubmission(null);
             setRemoteResults([]);
             setStatus(null);
             setLoading(false);
           },
         }}
       />
-      {!usesDevicePlaceSearch && (
-        <Text accessibilityLiveRegion="polite" className="px-4 py-2 text-xs text-[#464855]">
-          {diagnostics}
-        </Text>
-      )}
       <View style={{ height: 8, backgroundColor: '#FFFFFF' }} />
       <FlatList
         style={{ flex: 1 }}
@@ -173,11 +145,9 @@ export default function LocationSearch({ initialQuery, modalShown, onBack, onSel
             <ActivityIndicator style={{ paddingVertical: 32 }} color="#364153" />
           ) : status ? undefined : (
             <Text className="px-4 py-8 text-center font-sans text-[14px] text-[#99A1AF]">
-              {text
-                ? '검색 버튼을 눌러 주소를 찾아보세요.'
-                : usesDevicePlaceSearch
-                  ? '도로명 주소를 입력해 주세요.'
-                  : '장소명이나 주소를 입력해 주세요.'}
+              {text && !canSearch
+                ? '검색어를 2~30자로 입력해 주세요.'
+                : '장소명이나 주소를 입력해 주세요.'}
             </Text>
           )
         }
