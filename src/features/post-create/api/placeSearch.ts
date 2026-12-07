@@ -1,6 +1,6 @@
-import Constants from 'expo-constants';
-import { geocodeAsync, reverseGeocodeAsync } from 'expo-location';
-import { Platform } from 'react-native';
+import { isAxiosError } from 'axios';
+
+import { apiData } from '@/shared/api/client';
 
 import { getExchangeRegion } from '../utils/exchangeRegion';
 
@@ -14,45 +14,43 @@ export type PlaceResult = {
   longitude: number;
 };
 
-export class PlaceSearchConnectionError extends Error {}
+type PlaceResponse = {
+  name: string;
+  address: string | null;
+  roadAddress: string | null;
+  category: string | null;
+  lat: number;
+  lng: number;
+};
 
-export const usesDevicePlaceSearch =
-  Platform.OS === 'ios' && !__DEV__ && !Constants.expoConfig?.extra?.router?.origin;
+export const PLACE_SEARCH_MIN_LENGTH = 2;
+export const PLACE_SEARCH_MAX_LENGTH = 30;
+
+export class PlaceSearchConnectionError extends Error {}
 
 export async function searchPlaces(query: string, signal?: AbortSignal): Promise<PlaceResult[]> {
   const text = query.trim();
-  if (usesDevicePlaceSearch) {
-    const [point] = await geocodeAsync(text);
-    if (!point || signal?.aborted) return [];
+  if (text.length < PLACE_SEARCH_MIN_LENGTH || text.length > PLACE_SEARCH_MAX_LENGTH) return [];
 
-    const { latitude, longitude } = point;
-    const [place] = await reverseGeocodeAsync({ latitude, longitude });
-    if (signal?.aborted) return [];
-
-    const region = [...new Set([place?.region, place?.city, place?.subregion, place?.district])]
-      .filter(Boolean)
-      .join(' ');
-    const address = [region, place?.street, place?.streetNumber].filter(Boolean).join(' ');
-    return [
-      {
-        id: `${latitude},${longitude}`,
-        name: place?.name || text,
-        address: address || text,
-        regionName: getExchangeRegion(region) || getExchangeRegion(text),
-        category: '주소',
-        latitude,
-        longitude,
-      },
-    ];
-  }
-
-  const response = await fetch(`/api/places?query=${encodeURIComponent(text)}`, {
+  const { places } = await apiData<{ places: PlaceResponse[] }>({
+    method: 'GET',
+    url: '/v1/places/search',
+    params: { query: text },
     signal,
-  }).catch((cause: unknown) => {
-    if (signal?.aborted) throw cause;
-    throw new PlaceSearchConnectionError('장소 검색 서버에 연결할 수 없어요.', { cause });
+  }).catch((error: unknown) => {
+    if (isAxiosError(error) && error.code === 'ERR_NETWORK') {
+      throw new PlaceSearchConnectionError('장소 검색 서버에 연결할 수 없어요.', { cause: error });
+    }
+    throw error;
   });
-  const body = await response.json();
-  if (!response.ok) throw new Error(body.message || '장소 검색에 실패했어요.');
-  return body.places;
+
+  return places.map(({ name, address, roadAddress, category, lat, lng }, index) => ({
+    id: `${lat},${lng}:${index}`,
+    name,
+    address: roadAddress || address || name,
+    regionName: getExchangeRegion(address || roadAddress || ''),
+    category: category?.split('>').filter(Boolean).join(' · ') || '주소',
+    latitude: lat,
+    longitude: lng,
+  }));
 }

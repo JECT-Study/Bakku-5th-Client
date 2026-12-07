@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { Alert, Platform } from 'react-native';
 
 import { useAuthStore } from '@/shared/api/useAuthStore';
+import { signInWithNaverOnIos } from '../api/naverIosLogin';
 import {
   type SocialCredential,
   type SocialProvider,
@@ -106,6 +107,12 @@ export default function Login() {
         );
         return;
       }
+      if (Platform.OS === 'ios') {
+        const accessToken = await signInWithNaverOnIos(consumerKey, consumerSecret);
+        if (accessToken) await authenticate('naver', { socialAccessToken: accessToken });
+        return;
+      }
+
       const { default: NaverLogin } = await import('@react-native-seoul/naver-login');
       NaverLogin.initialize({
         appName: 'Bakku',
