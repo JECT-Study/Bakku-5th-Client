@@ -1,4 +1,7 @@
 import type { AuthProvider } from '@/shared/api/useAuthStore';
+import { Platform } from 'react-native';
+
+import { disconnectNaverOnIos } from '../api/naverIosLogin';
 
 /**
  * 탈퇴 전 소셜 계정 연결 끊기. 명세(MB-6): 카카오 · 네이버는 FE 가 SDK 로 먼저 끊은 뒤 탈퇴 API 를 부른다.
@@ -11,6 +14,10 @@ export async function unlinkSocialAccount(provider: AuthProvider | null) {
       const { unlink } = await import('@react-native-seoul/kakao-login');
       await unlink();
     } else if (provider === 'naver') {
+      if (Platform.OS === 'ios') {
+        await disconnectNaverOnIos();
+        return;
+      }
       // 로그인할 때 initialize 한 SDK 를 그대로 쓴다 (토큰이 메모리에만 있어서 같은 실행 안에서만 탈퇴할 수 있다)
       const { default: NaverLogin } = await import('@react-native-seoul/naver-login');
       await NaverLogin.deleteToken();
