@@ -36,7 +36,8 @@ export default function LocationSearch({ initialQuery, modalShown, onBack, onSel
   const text = query.trim();
   const results = remoteResults;
   const [submission, setSubmission] = useState(0);
-  const canSearch = text.length >= PLACE_SEARCH_MIN_LENGTH && text.length <= PLACE_SEARCH_MAX_LENGTH;
+  const canSearch =
+    text.length >= PLACE_SEARCH_MIN_LENGTH && text.length <= PLACE_SEARCH_MAX_LENGTH;
   const search = () => {
     Keyboard.dismiss();
     if (!canSearch) return;
@@ -48,27 +49,24 @@ export default function LocationSearch({ initialQuery, modalShown, onBack, onSel
     if (!modalShown || !canSearch) return;
     const controller = new AbortController();
     const id = ++request.current;
-    const timer = setTimeout(
-      () => {
-        setLoading(true);
-        setStatus(null);
-        void searchPlaces(text, controller.signal)
-          .then((places) => {
-            if (id !== request.current || controller.signal.aborted) return;
-            setRemoteResults(places);
-            if (!places.length) setStatus('empty');
-          })
-          .catch((error: unknown) => {
-            if (id !== request.current || controller.signal.aborted) return;
-            setRemoteResults([]);
-            setStatus(error instanceof PlaceSearchConnectionError ? 'connectionError' : 'error');
-          })
-          .finally(() => {
-            if (id === request.current && !controller.signal.aborted) setLoading(false);
-          });
-      },
-      400,
-    );
+    const timer = setTimeout(() => {
+      setLoading(true);
+      setStatus(null);
+      void searchPlaces(text, controller.signal)
+        .then((places) => {
+          if (id !== request.current || controller.signal.aborted) return;
+          setRemoteResults(places);
+          if (!places.length) setStatus('empty');
+        })
+        .catch((error: unknown) => {
+          if (id !== request.current || controller.signal.aborted) return;
+          setRemoteResults([]);
+          setStatus(error instanceof PlaceSearchConnectionError ? 'connectionError' : 'error');
+        })
+        .finally(() => {
+          if (id === request.current && !controller.signal.aborted) setLoading(false);
+        });
+    }, 400);
     return () => {
       clearTimeout(timer);
       controller.abort();
