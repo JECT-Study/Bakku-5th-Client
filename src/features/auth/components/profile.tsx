@@ -1,4 +1,4 @@
-import { Button, Chip, TopNavigation } from '@/shared/components';
+import { Button, Chip, TextField, TopNavigation } from '@/shared/components';
 import { router, Stack } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
@@ -8,7 +8,6 @@ import {
   Platform,
   ScrollView,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -32,15 +31,6 @@ import { enterMainAfterAuth } from '../utils/enterMainAfterAuth';
 import { requestNotificationPermission } from '../utils/requestNotificationPermission';
 
 const font = { fontFamily: 'Pretendard', includeFontPadding: false };
-const inputClassName = 'mt-3 h-[50px] rounded-lg px-[13px] text-[16px] text-[#232531]';
-const helperClassName = 'mt-[6px] text-[14px] leading-5 tracking-[-0.14px]';
-const inputStyle = { ...font, lineHeight: 26, paddingVertical: 0, borderWidth: 1 };
-
-function inputColors(focused: boolean, invalid: boolean) {
-  if (invalid) return { borderColor: '#EC0042', backgroundColor: '#FFF1EF' };
-  if (focused) return { borderColor: '#000419AA', backgroundColor: '#FFFFFF' };
-  return { borderColor: '#00144831', backgroundColor: '#FFFFFF' };
-}
 
 type ProfileProps = { onBack?: () => void };
 type NicknameCheck = { nickname: string } & (
@@ -182,14 +172,11 @@ export default function Profile({ onBack }: ProfileProps) {
             어떻게 불러드릴까요?
           </Text>
           <View className="mt-10">
-            <Text style={font} className="text-[14px] leading-5 tracking-[-0.14px] text-[#1A1B27]">
-              닉네임
-            </Text>
-            <TextInput
-              editable={!isSubmitting}
+            <TextField
+              label="닉네임"
               accessibilityLabel="닉네임"
               placeholder="사용하실 닉네임을 입력하세요"
-              placeholderTextColor="#000A3161"
+              readOnly={isSubmitting}
               value={profile.nickname}
               onChangeText={(value) => {
                 if (value !== profile.nickname) pendingContinue.current = false;
@@ -204,18 +191,14 @@ export default function Profile({ onBack }: ProfileProps) {
               autoCapitalize="none"
               autoCorrect={false}
               returnKeyType="done"
-              style={[inputStyle, inputColors(focused === 'nickname', showNicknameError)]}
-              className={inputClassName}
+              error={showNicknameError ? (nicknameError ?? true) : undefined}
+              helperText={
+                !nicknameFormatError && currentCheck?.status === 'available'
+                  ? '사용할 수 있는 닉네임이에요'
+                  : undefined
+              }
             />
-            {showNicknameError && (
-              <Text
-                accessibilityLiveRegion="polite"
-                style={font}
-                className={`${helperClassName} text-[#EC0042]`}
-              >
-                {nicknameError}
-              </Text>
-            )}
+            {/* 중복 확인 요청이 실패하면 눌러서 다시 확인한다. TextField 헬퍼 위치(입력칸 아래 8)에 맞춘다 */}
             {currentCheck?.status === 'failed' && (
               <Text
                 accessibilityRole="button"
@@ -224,58 +207,34 @@ export default function Profile({ onBack }: ProfileProps) {
                   setNicknameCheck(null);
                   setNicknameRetry((attempt) => attempt + 1);
                 }}
-                style={font}
-                className={`${helperClassName} text-[#EC0042]`}
+                className="mt-2 font-sans text-label-md font-normal text-theme-red-bold"
               >
                 {currentCheck.message} 다시 확인
               </Text>
             )}
-            {!nicknameFormatError && currentCheck?.status === 'available' && (
-              <Text
-                accessibilityLiveRegion="polite"
-                style={font}
-                className={`${helperClassName} text-[#00051E8D]`}
-              >
-                사용할 수 있는 닉네임이에요
-              </Text>
-            )}
           </View>
-          <View className="mt-8">
-            <Text style={font} className="text-[14px] leading-5 tracking-[-0.14px] text-[#1A1B27]">
-              생년월일
-            </Text>
-            <TextInput
-              editable={!isSubmitting}
-              accessibilityLabel="생년월일"
-              placeholder="YYYY. MM. DD"
-              placeholderTextColor="#000A3161"
-              value={profile.birthDate}
-              maxLength={14}
-              keyboardType="number-pad"
-              onChangeText={(value) => {
-                const birthDate = formatBirthDate(value);
-                if (birthDate !== profile.birthDate) pendingContinue.current = false;
-                setProfile({ ...profile, birthDate });
-              }}
-              onFocus={() => setFocused('birthDate')}
-              onBlur={() => {
-                setFocused((field) => (field === 'birthDate' ? null : field));
-                setTouched((value) => ({ ...value, birthDate: true }));
-              }}
-              returnKeyType="done"
-              style={[inputStyle, inputColors(focused === 'birthDate', showBirthDateError)]}
-              className={inputClassName}
-            />
-            {showBirthDateError && (
-              <Text
-                accessibilityLiveRegion="polite"
-                style={font}
-                className={`${helperClassName} text-[#EC0042]`}
-              >
-                {birthDateError}
-              </Text>
-            )}
-          </View>
+          <TextField
+            className="mt-8"
+            label="생년월일"
+            accessibilityLabel="생년월일"
+            placeholder="YYYY. MM. DD"
+            readOnly={isSubmitting}
+            value={profile.birthDate}
+            maxLength={14}
+            keyboardType="number-pad"
+            onChangeText={(value) => {
+              const birthDate = formatBirthDate(value);
+              if (birthDate !== profile.birthDate) pendingContinue.current = false;
+              setProfile({ ...profile, birthDate });
+            }}
+            onFocus={() => setFocused('birthDate')}
+            onBlur={() => {
+              setFocused((field) => (field === 'birthDate' ? null : field));
+              setTouched((value) => ({ ...value, birthDate: true }));
+            }}
+            returnKeyType="done"
+            error={showBirthDateError ? (birthDateError ?? true) : undefined}
+          />
           <View className="mt-8">
             <Text style={font} className="text-[14px] leading-5 tracking-[-0.14px] text-[#1A1B27]">
               성별 <Text style={{ color: '#000A3161' }}>(선택)</Text>
