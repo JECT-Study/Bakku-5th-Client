@@ -17,7 +17,7 @@ export default function ExchangeProgress({
       {Array.from({ length: total }, (_, index) => (
         <View
           key={index}
-          className={`h-0.5 flex-1 rounded-full ${index < current ? 'bg-[#9C43FF]' : 'bg-[#000D4B25]'}`}
+          className={`h-0.5 flex-1 rounded-full ${index + 1 === current ? 'bg-[#9C43FF]' : 'bg-[#000D4B25]'}`}
         />
       ))}
     </View>

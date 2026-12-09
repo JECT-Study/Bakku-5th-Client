@@ -8,6 +8,7 @@ type SignupState = {
   profile: typeof MOCK_PROFILE;
   agreedTermIds: string[];
   agreements: Agreement[];
+  genderConsent: boolean;
   keywords: string[];
   notificationsEnabled: boolean;
   signupSession: { signupToken: string; deviceId: string; provider: AuthProvider } | null;
@@ -15,7 +16,7 @@ type SignupState = {
   setProfile: (profile: typeof MOCK_PROFILE) => void;
   toggleTerm: (id: string) => void;
   setAgreedTermIds: (ids: string[]) => void;
-  setAgreements: (agreements: Agreement[]) => void;
+  setAgreements: (agreements: Agreement[], genderConsent: boolean) => void;
   addKeyword: (value: string) => string | null;
   removeKeyword: (value: string) => void;
   setNotificationsEnabled: (enabled: boolean) => void;
@@ -26,6 +27,7 @@ const initialState = () => ({
   profile: { ...MOCK_PROFILE },
   agreedTermIds: [] as string[],
   agreements: [] as Agreement[],
+  genderConsent: false,
   keywords: [] as string[],
   notificationsEnabled: false,
   signupSession: null,
@@ -43,7 +45,12 @@ export const useSignupStore = create<SignupState>()((set, get) => ({
         : [...state.agreedTermIds, id],
     })),
   setAgreedTermIds: (agreedTermIds) => set({ agreedTermIds }),
-  setAgreements: (agreements) => set({ agreements }),
+  setAgreements: (agreements, genderConsent) =>
+    set((state) => ({
+      agreements,
+      genderConsent,
+      profile: genderConsent ? state.profile : { ...state.profile, gender: undefined },
+    })),
   addKeyword: (value) => {
     const keyword = value.trim().replace(/\s+/g, ' ');
     const { keywords } = get();

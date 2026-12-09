@@ -37,13 +37,15 @@ function reportErrorMessage(error: unknown) {
 }
 
 /** 신고하는 이유 고르기 */
-export function ExchangeReportScreen({ memberId }: { memberId: string }) {
+type MemberReportTarget = { memberId: string; source?: string; postId?: string };
+
+export function ExchangeReportScreen({ memberId, source, postId }: MemberReportTarget) {
   return (
     <PostReportScreen
-      reasons={REASONS}
+      reasons={source === 'profile' ? REASONS.filter((reason) => reason !== 'item') : REASONS}
       onBack={() => router.back()}
       onReasonPress={(reason) =>
-        router.push({ pathname: '/me/exchange-report-detail', params: { memberId, reason } })
+        router.push({ pathname: '/me/exchange-report-detail', params: { memberId, reason, source, postId } })
       }
     />
   );
@@ -53,13 +55,12 @@ export function ExchangeReportScreen({ memberId }: { memberId: string }) {
 export function ExchangeReportDetailScreen({
   memberId,
   reason,
-}: {
-  memberId: string;
-  reason?: string;
-}) {
+  source,
+  postId,
+}: MemberReportTarget & { reason?: string }) {
   const requestInProgress = useRef(false);
   const [submitting, setSubmitting] = useState(false);
-  const reportReason = isReportReason(reason) ? reason : 'other';
+  const reportReason = isReportReason(reason) && !(source === 'profile' && reason === 'item') ? reason : 'other';
 
   const submit = async (detail?: string) => {
     const targetId = Number(memberId);
@@ -70,6 +71,11 @@ export function ExchangeReportDetailScreen({
     try {
       await reportMember(targetId, REASON_CODE[reportReason], detail ?? null);
       if (useAuthStore.getState().sessionId !== sessionId) return;
+      if (source === 'profile') {
+        router.dismissTo({ pathname: '/post/author', params: { userId: memberId, postId } });
+        Alert.alert('신고가 접수됐어요');
+        return;
+      }
       router.dismissTo({
         pathname: '/me/exchanges',
         params: { reportCompleted: String(Date.now()) },

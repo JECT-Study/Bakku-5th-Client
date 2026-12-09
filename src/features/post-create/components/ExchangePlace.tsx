@@ -1,3 +1,4 @@
+import { semantic } from '@/design-tokens';
 import { Button, Icon, TextField, Toast, TopNavigation } from '@/shared/components';
 import { CaretRightIcon } from 'phosphor-react-native/src/icons/CaretRight';
 import { MapPinIcon } from 'phosphor-react-native/src/icons/MapPin';
@@ -26,6 +27,7 @@ import ExchangeProgress, { type ExchangeProgressValue } from './ExchangeProgress
 
 type ExchangePlaceProps = {
   editing?: boolean;
+  headerTitle: string;
   progress: ExchangeProgressValue;
   location: string;
   detail: string;
@@ -97,7 +99,7 @@ export default function ExchangePlace(props: ExchangePlaceProps) {
     >
       <TopNavigation
         type="screen"
-        title={props.editing ? '교환글 수정' : '교환글 작성'}
+        title={props.headerTitle}
         onBack={props.onBack}
         trailingLabel="그만두기"
         onTrailingPress={props.onQuit}
@@ -111,15 +113,16 @@ export default function ExchangePlace(props: ExchangePlaceProps) {
       >
         <ExchangeProgress {...props.progress} />
         <Text
+          accessibilityRole="header"
           style={{ includeFontPadding: false }}
-          className="mt-[22px] font-sans text-[20px] leading-[26px] tracking-[-0.2px] text-[#030712]"
+          className="mt-[34px] font-sans text-title-3 font-bold text-object-bold"
         >
           어디서 교환할까요?
         </Text>
         <View onLayout={fieldLayout('location')} className="mt-8 gap-3">
           <Text
             style={{ includeFontPadding: false }}
-            className="font-sans text-[14px] leading-5 tracking-[-0.14px] text-[#1A1B27]"
+            className="font-sans text-label-md font-semibold text-object-boldest"
           >
             장소 설정
           </Text>
@@ -137,23 +140,23 @@ export default function ExchangePlace(props: ExchangePlaceProps) {
             className={`h-[50px] flex-row items-center gap-2 rounded-lg border px-[13px] ${
               showLocationError
                 ? 'border-theme-red-bold bg-theme-red-subtlest'
-                : props.location
-                  ? 'border-[#00144831]'
-                  : 'border-[#D1D5DC]'
+                : 'border-stroke-alpha-assistive'
             }`}
           >
-            {!!props.location && <Icon icon={MapPinIcon} size="lg" weight="fill" color="#464855" />}
+            {!!props.location && (
+              <Icon icon={MapPinIcon} size="lg" weight="fill" color={semantic.object.normal} />
+            )}
             <Text
               numberOfLines={1}
-              className={`flex-1 font-sans text-[16px] leading-[26px] ${props.location ? 'text-[#232531]' : 'text-[#99A1AF]'}`}
+              className={`flex-1 font-sans text-body-lg ${props.location ? 'text-object-bolder' : 'text-object-assistive'}`}
               style={{ includeFontPadding: false }}
             >
-              {props.location || '교환하고 싶은 장소를 선택해주세요.'}
+              {props.location || '교환하고 싶은 장소를 선택해주세요'}
             </Text>
             <Icon
               icon={CaretRightIcon}
               size={props.location ? 'lg' : 'xl'}
-              color={props.location ? '#00051E8D' : '#99A1AF'}
+              color={semantic.object.alternative}
             />
           </Pressable>
           {showLocationError && (
@@ -167,7 +170,6 @@ export default function ExchangePlace(props: ExchangePlaceProps) {
             optional
             multiline
             placeholder="교환하고 싶은 장소의 상세한 주소를 알려주세요."
-            placeholderTextColor="#99A1AF"
             value={props.detail}
             onChangeText={props.onDetailChange}
             disabled={props.submitting}

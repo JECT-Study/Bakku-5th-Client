@@ -30,7 +30,6 @@ import { completeSignupFromDraft } from '../utils/completeSignupFromDraft';
 import { enterMainAfterAuth } from '../utils/enterMainAfterAuth';
 import { requestNotificationPermission } from '../utils/requestNotificationPermission';
 
-const font = { fontFamily: 'Pretendard', includeFontPadding: false };
 
 type ProfileProps = { onBack?: () => void };
 type NicknameCheck = { nickname: string } & (
@@ -39,7 +38,7 @@ type NicknameCheck = { nickname: string } & (
 
 export default function Profile({ onBack }: ProfileProps) {
   const insets = useSafeAreaInsets();
-  const { profile, setProfile } = useSignupStore();
+  const { genderConsent, profile, setProfile } = useSignupStore();
   const [touched, setTouched] = useState({ nickname: false, birthDate: false });
   const [focused, setFocused] = useState<'nickname' | 'birthDate' | null>(null);
   const [nicknameCheck, setNicknameCheck] = useState<NicknameCheck | null>(null);
@@ -166,8 +165,8 @@ export default function Profile({ onBack }: ProfileProps) {
         <View className="w-full">
           <Text
             accessibilityRole="header"
-            style={font}
-            className="text-[28px] leading-[36px] tracking-[-0.56px] text-[#2E303D]"
+            style={{ includeFontPadding: false }}
+            className="font-sans text-title-4 font-bold text-object-bold"
           >
             어떻게 불러드릴까요?
           </Text>
@@ -236,11 +235,29 @@ export default function Profile({ onBack }: ProfileProps) {
             error={showBirthDateError ? (birthDateError ?? true) : undefined}
           />
           <View className="mt-8">
-            <Text style={font} className="text-[14px] leading-5 tracking-[-0.14px] text-[#1A1B27]">
-              성별 <Text style={{ color: '#000A3161' }}>(선택)</Text>
-            </Text>
+            <View className="flex-row items-center gap-0.5">
+              <Text className="font-sans text-label-md font-semibold text-object-boldest">성별</Text>
+              <Text className="font-sans text-label-md font-normal text-object-assistive">(선택)</Text>
+            </View>
             <View className="mt-3 flex-row flex-wrap gap-2" accessibilityRole="radiogroup">
               {GENDER_OPTIONS.map((option) => {
+                if (!genderConsent) {
+                  return (
+                    <View
+                      key={option.value ?? 'none'}
+                      accessible
+                      accessibilityRole="radio"
+                      accessibilityLabel={option.label}
+                      accessibilityState={{ checked: false, disabled: true }}
+                      className="h-9 w-[53px] items-center justify-center rounded-full bg-fill-subtlest"
+                    >
+                      <Text className="text-center font-sans text-label-md text-object-subtler">
+                        {option.label}
+                      </Text>
+                    </View>
+                  );
+                }
+
                 const selected = profile.gender === option.value;
                 return (
                   <Chip
@@ -252,7 +269,7 @@ export default function Profile({ onBack }: ProfileProps) {
                     disabled={isSubmitting}
                     accessibilityRole="radio"
                     accessibilityLabel={option.label}
-                    accessibilityState={{ checked: selected }}
+                    accessibilityState={{ checked: selected, disabled: isSubmitting }}
                     onPress={() =>
                       setProfile({ ...profile, gender: selected ? undefined : option.value })
                     }

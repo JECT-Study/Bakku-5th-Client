@@ -7,7 +7,7 @@ import { useValidationScroll } from '../utils/useValidationScroll';
 import ExchangeProgress, { type ExchangeProgressValue } from './ExchangeProgress';
 
 type ExchangeWantedProps = {
-  editing?: boolean;
+  headerTitle: string;
   progress: ExchangeProgressValue;
   wanted: string;
   onWantedChange: (value: string) => void;
@@ -39,7 +39,7 @@ export default function ExchangeWanted(props: ExchangeWantedProps) {
     >
       <TopNavigation
         type="screen"
-        title={props.editing ? '교환글 수정' : '교환글 작성'}
+        title={props.headerTitle}
         onBack={props.onBack}
         trailingLabel="그만두기"
         onTrailingPress={props.onQuit}
@@ -53,22 +53,18 @@ export default function ExchangeWanted(props: ExchangeWantedProps) {
       >
         <ExchangeProgress {...props.progress} />
         <Text
+          accessibilityRole="header"
           style={{ includeFontPadding: false }}
-          className="mt-[22px] font-sans text-[20px] leading-[26px] tracking-[-0.2px] text-[#030712]"
+          className="mt-[34px] font-sans text-title-3 font-bold text-object-bold"
         >
-          어떤 굿즈를 받고 싶나요?
+          어떤 제품을 받고 싶나요?
         </Text>
-        <View onLayout={fieldLayout('wanted')} className="mt-8 gap-3">
-          <Text
-            style={{ includeFontPadding: false }}
-            className="font-sans text-[14px] font-normal leading-5 tracking-[-0.14px] text-[#1A1B27]"
-          >
-            제품명
-          </Text>
+        <View onLayout={fieldLayout('wanted')} className="mt-8">
           <TextField
             inputRef={wantedRef}
+            label="제품명"
+            labelWeight="bold"
             placeholder={props.anyItem ? '아무거나 상관없어요' : '제품명을 입력해주세요.'}
-            placeholderTextColor={props.anyItem ? '#D1D5DC' : '#000A3161'}
             accessibilityLabel="받고 싶은 제품명"
             disabled={props.anyItem}
             value={props.anyItem ? '' : props.wanted}

@@ -1,4 +1,4 @@
-import { Button, IconButton } from '@/shared/components';
+import { Button, CheckboxMark, IconButton } from '@/shared/components';
 import { useQuery } from '@tanstack/react-query';
 import { router, Stack, useFocusEffect } from 'expo-router';
 import { openBrowserAsync } from 'expo-web-browser';
@@ -14,35 +14,17 @@ import Profile from './profile';
 
 const font = { fontFamily: 'Pretendard', includeFontPadding: false };
 const SIGNUP_TERMS = [
-  { key: 'AGE_14', linkKey: null, title: '만 14세 이상입니다.', required: true },
+  { key: 'AGE_14', linkKey: null, title: '만 14세 이상입니다', required: true },
   { key: 'SERVICE', linkKey: 'SERVICE', title: '서비스 이용약관', required: true },
   {
     key: 'PRIVACY_COLLECTION',
     linkKey: 'PRIVACY_POLICY',
-    title: '개인정보 수집 이용',
+    title: '개인정보 수집 · 이용',
     required: true,
   },
-  { key: 'GENDER', linkKey: 'GENDER', title: '성별 정보 수집 이용', required: false },
+  { key: 'GENDER', linkKey: 'GENDER', title: '성별 정보 수집 · 이용', required: false },
   { key: 'MARKETING', linkKey: 'MARKETING', title: '광고성 정보 수신 동의', required: false },
 ] as const;
-
-function Checkbox({ checked }: { checked: boolean }) {
-  return (
-    <View
-      className="h-5 w-5 items-center justify-center rounded border"
-      style={{
-        backgroundColor: checked ? '#9C43FF' : '#FFFFFF',
-        borderColor: checked ? '#9C43FF' : '#D1D5DC',
-      }}
-    >
-      {checked && (
-        <Text style={font} className="text-[14px] leading-[18px] text-white">
-          ✓
-        </Text>
-      )}
-    </View>
-  );
-}
 
 export default function Terms() {
   const [step, setStep] = useState<'terms' | 'profile'>('terms');
@@ -73,6 +55,7 @@ export default function Terms() {
     const serverTerm = serverTerms.find((term) => term.termsType === key);
     const linkTerm = publishedTerms.find((term) => term.termsType === linkKey);
     return {
+      key,
       id: serverTerm?.id ?? `local:${key}`,
       title,
       required,
@@ -101,6 +84,7 @@ export default function Terms() {
 
   const continueToProfile = () => {
     if (!canContinue) return;
+    const genderConsent = terms.some(({ key, id }) => key === 'GENDER' && agreedTermIds.includes(id));
     setAgreements(
       terms.flatMap(({ serverTerm, id }) =>
         serverTerm
@@ -113,6 +97,7 @@ export default function Terms() {
             ]
           : [],
       ),
+      genderConsent,
     );
     setStep('profile');
   };
@@ -131,11 +116,11 @@ export default function Terms() {
       <Stack.Screen options={{ headerShown: false }} />
       <View
         className="items-center justify-center"
-        style={{ height: Math.max(34, 78 - insets.top) }}
+        style={{ height: Math.max(44, 92 - insets.top) }}
       >
         <Text
           style={font}
-          className="text-center text-[16px] leading-[22px] tracking-[-0.16px] text-[#030712]"
+          className="text-center font-sans text-label-lg font-semibold text-object-bolder"
         >
           이용 약관
         </Text>
@@ -151,15 +136,15 @@ export default function Terms() {
         style={{ minHeight: 0 }}
         contentContainerStyle={{
           flexGrow: 1,
-          paddingHorizontal: 16,
-          paddingTop: 40,
+          paddingHorizontal: 20,
+          paddingTop: 32,
           paddingBottom: 24,
         }}
         showsVerticalScrollIndicator={false}
       >
         <Text
-          style={font}
-          className="w-full text-[24px] leading-8 tracking-[-0.48px] text-[#364153]"
+          style={{ includeFontPadding: false, transform: [{ translateY: -1.2 }] }}
+          className="w-full max-w-[335px] font-sans text-title-4 font-bold text-object-bold"
         >
           {'서비스 이용을 위해\n약관에 동의해 주세요.'}
         </Text>
@@ -177,17 +162,17 @@ export default function Terms() {
           <View className="w-full">
             <Pressable
               accessibilityRole="checkbox"
-              accessibilityLabel="전체 동의"
+              accessibilityLabel="약관 전체 동의"
               accessibilityState={{ checked: allChecked }}
               onPress={() => setAgreedTermIds(allChecked ? [] : terms.map((term) => term.id))}
-              className="h-[52px] flex-row items-center gap-3 rounded-xl bg-[#F3F4F6] px-3"
+              className="min-h-11 flex-row items-center gap-2.5"
             >
-              <Checkbox checked={allChecked} />
-              <Text style={font} className="flex-1 text-[16px] leading-[26px] text-[#364153]">
-                약관 전체동의
+              <CheckboxMark hierarchy="accent" status={allChecked ? 'checked' : 'unchecked'} />
+              <Text style={font} className="flex-1 text-label-lg text-object-bolder">
+                약관 전체 동의
               </Text>
             </Pressable>
-            <View className="mt-3 px-3">
+            <View>
               {terms.map((term) => (
                 <View key={term.id}>
                   <View className="flex-row items-center">
@@ -195,14 +180,17 @@ export default function Terms() {
                       accessibilityRole="checkbox"
                       accessibilityState={{ checked: agreedTermIds.includes(term.id) }}
                       onPress={() => toggleTerm(term.id)}
-                      className="min-h-11 flex-1 flex-row items-center gap-3 py-2"
+                      className="min-h-11 flex-1 flex-row items-center gap-2.5"
                     >
-                      <Checkbox checked={agreedTermIds.includes(term.id)} />
+                      <CheckboxMark
+                        hierarchy="accent"
+                        status={agreedTermIds.includes(term.id) ? 'checked' : 'unchecked'}
+                      />
                       <Text
                         style={font}
-                        className="flex-1 text-[16px] leading-[26px] text-[#364153]"
+                        className="flex-1 text-label-lg text-object-bolder"
                       >
-                        <Text style={{ color: term.required ? '#9C43FF' : '#99A1AF' }}>
+                        <Text className={term.required ? 'text-violet-500' : 'text-gray-300'}>
                           ({term.required ? '필수' : '선택'})
                         </Text>
                         {` ${term.title}`}

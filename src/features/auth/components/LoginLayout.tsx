@@ -41,7 +41,6 @@ export default function LoginLayout({ onKakao, onNaver, onApple }: LoginLayoutPr
       onPress: onKakao,
       backgroundColor: '#FEE500',
       color: '#191919',
-      labelStyle: undefined,
       icon: <ChatCircleIcon size={20} weight="fill" color="#191919" />,
     },
     {
@@ -49,8 +48,11 @@ export default function LoginLayout({ onKakao, onNaver, onApple }: LoginLayoutPr
       onPress: onNaver,
       backgroundColor: '#03A94D',
       color: '#FFFFFF',
-      labelStyle: styles.naverLabel,
-      icon: <Text style={styles.naverIcon}>N</Text>,
+      icon: (
+        <Svg width={20} height={20} viewBox="0 0 20 20">
+          <Path fill="#FFFFFF" d="M2 2h5.3l5.4 8.1V2H18v16h-5.3L7.3 9.9V18H2z" />
+        </Svg>
+      ),
     },
     ...(onApple
       ? [
@@ -59,7 +61,6 @@ export default function LoginLayout({ onKakao, onNaver, onApple }: LoginLayoutPr
             onPress: onApple,
             backgroundColor: '#000000',
             color: '#FFFFFF',
-            labelStyle: undefined,
             icon: <AppleLogo />,
           },
         ]
@@ -104,7 +105,7 @@ export default function LoginLayout({ onKakao, onNaver, onApple }: LoginLayoutPr
         </ScrollView>
         <View style={styles.buttonArea}>
           <View style={styles.buttons}>
-            {providers.map(({ label, onPress, backgroundColor, color, labelStyle, icon }) => (
+            {providers.map(({ label, onPress, backgroundColor, color, icon }) => (
               <View key={label} style={[styles.buttonFrame, { backgroundColor }]}>
                 <Pressable
                   accessibilityRole="button"
@@ -120,7 +121,7 @@ export default function LoginLayout({ onKakao, onNaver, onApple }: LoginLayoutPr
                   >
                     {icon}
                   </View>
-                  <Text style={[styles.label, { color }, labelStyle]}>{label}</Text>
+                  <Text style={[styles.label, { color }]}>{label}</Text>
                 </Pressable>
               </View>
             ))}
@@ -155,12 +156,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  naverIcon: { color: '#FFFFFF', fontSize: 18, fontWeight: 'bold', includeFontPadding: false },
-  naverLabel: { width: 114, transform: [{ translateY: -1.4 }] },
   label: {
     flexShrink: 1,
     fontFamily: 'Pretendard',
-    fontWeight: '600',
+    fontWeight: '700',
     fontSize: 16,
     lineHeight: 22,
     letterSpacing: -0.16,

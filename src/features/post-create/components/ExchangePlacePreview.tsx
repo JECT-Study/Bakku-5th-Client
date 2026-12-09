@@ -1,5 +1,5 @@
 import MapCanvas from '@/features/home/components/MapCanvas';
-import { Button, PlacePin, TopNavigation } from '@/shared/components';
+import { Button, PlacePin, PlaceSummary, TopNavigation } from '@/shared/components';
 import { Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { PlaceResult } from '../api/placeSearch';
@@ -60,21 +60,7 @@ export default function ExchangePlacePreview({
         <View className="h-3 items-center justify-end">
           <View className="h-1 w-12 rounded-max bg-object-subtlest" />
         </View>
-        <View className="gap-1 px-4 py-3.5">
-          <Text
-            accessibilityRole="header"
-            className="font-sans text-[20px] leading-[26px] text-[#2E303D]"
-            style={{ includeFontPadding: false, letterSpacing: -0.2 }}
-          >
-            {place.name}
-          </Text>
-          <Text
-            className="font-sans text-[15px] leading-6 text-[#00051E8D]"
-            style={{ includeFontPadding: false }}
-          >
-            {place.address}
-          </Text>
-        </View>
+        <PlaceSummary name={place.name} address={place.address} />
         <View className="px-4 pb-2 pt-3">
           <Button
             hierarchy="primary"

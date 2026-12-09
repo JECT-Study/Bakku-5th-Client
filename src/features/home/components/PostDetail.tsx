@@ -1,11 +1,11 @@
+import { semantic } from '@/design-tokens';
 import { postCategories } from '@/features/post-create/api/createPost';
 import { useAuthStore } from '@/shared/api/useAuthStore';
 import {
   BottomSheet,
   Button,
-  Icon,
   ListItem,
-  Thumbnail,
+  PlaceSummary,
   Toast,
   TopNavigation,
 } from '@/shared/components';
@@ -45,7 +45,7 @@ import { homePostsKey, type HomePostsPage } from '../api/homePosts';
 import { useExchangeStore } from '../store/useExchangeStore';
 import { exchangeExpiryWarningMs } from '../utils/exchangeExpiry';
 import { timeAgo } from '../utils/timeAgo';
-import OtherPostDetails from './OtherPostDetails';
+import OtherPostDetails, { DetailField, PostAuthorRow, PostDetailCounts } from './OtherPostDetails';
 import MapCanvas from './MapCanvas';
 import MapPreviewButton from './MapPreviewButton';
 import PostGallery from './PostGallery';
@@ -96,42 +96,6 @@ function DetailBadge({ children }: { children: string }) {
   );
 }
 
-function InfoRow({ label, value }: { label: string; value: string }) {
-  return (
-    <View style={{ flexDirection: 'row', gap: 16, minHeight: 22 }}>
-      <Text
-        numberOfLines={1}
-        className="font-sans"
-        style={{
-          width: 56,
-          flexShrink: 0,
-          fontSize: 14,
-          lineHeight: 22,
-          color: '#6A7282',
-          includeFontPadding: false,
-        }}
-      >
-        {label}
-      </Text>
-      <Text
-        numberOfLines={1}
-        ellipsizeMode="tail"
-        className="font-sans"
-        style={{
-          flex: 1,
-          minWidth: 0,
-          fontSize: 14,
-          lineHeight: 22,
-          color: '#030712',
-          includeFontPadding: false,
-        }}
-      >
-        {value}
-      </Text>
-    </View>
-  );
-}
-
 export default function PostDetail() {
   const { id, fromChat, reportCompleted } = useLocalSearchParams<{
     id: string;
@@ -154,6 +118,7 @@ export default function PostDetail() {
   const insets = useSafeAreaInsets();
   const [mapOpen, setMapOpen] = useState(false);
   const [postMenuOpen, setPostMenuOpen] = useState(false);
+  const pendingOtherPostAction = useRef<(() => void) | null>(null);
   const pendingChatPostEdit = useRef(false);
   const pendingCompleteTitle = useRef<string | null>(null);
   const [exchangeSheetOpen, setExchangeSheetOpen] = useState(false);
@@ -232,6 +197,11 @@ export default function PostDetail() {
   const closePostMenu = () => {
     if (!deleteInProgress.current) setPostMenuOpen(false);
   };
+  const closeOtherPostMenuAndRun = (action: () => void) => {
+    if (Platform.OS === 'ios') pendingOtherPostAction.current = action;
+    closePostMenu();
+    if (Platform.OS !== 'ios') action();
+  };
   const resetDelete = () => {
     deleteInProgress.current = null;
     setDeletePhase(null);
@@ -306,6 +276,12 @@ export default function PostDetail() {
   const activeNowExchange = isNow && remainingMs > 0;
   const useSharedDetails = isOtherPost || isNow;
   const authorName = post.author.nickname;
+  const openAuthorProfile = () => {
+    router.push({
+      pathname: '/post/author',
+      params: { userId: String(post.author.userId), postId: String(post.id) },
+    });
+  };
   const actionDisabled = !post.isMine && !post.chatRoomId && !post.canRequest;
   const canOpenExchangeSheet = !post.isMine && !post.chatRoomId && post.canRequest;
   const closeExchangeSheet = () => setExchangeSheetOpen(false);
@@ -373,38 +349,21 @@ export default function PostDetail() {
             onMapPress={() => setMapOpen(true)}
             exchangeTimeLeft={activeNowExchange ? remainingMs : undefined}
             expiringSoon={activeNowExchange && remainingMs <= exchangeExpiryWarningMs}
-            onAuthorPress={() => {
-              router.push({
-                pathname: '/post/author',
-                params: { userId: String(post.author.userId), postId: String(post.id) },
-              });
-            }}
+            onAuthorPress={openAuthorProfile}
           />
         ) : (
           <>
             <View style={{ paddingHorizontal: 16, paddingTop: 16 }}>
               <Text
                 accessibilityRole="header"
-                className="font-sans"
-                style={{
-                  fontSize: 20,
-                  lineHeight: 26,
-                  letterSpacing: -0.2,
-                  color: '#030712',
-                  includeFontPadding: false,
-                }}
+                className="font-sans text-title-2 font-bold text-object-boldest"
+                style={{ includeFontPadding: false }}
               >
                 {post.title}
               </Text>
               <Text
-                className="font-sans"
-                style={{
-                  marginTop: 8,
-                  fontSize: 14,
-                  lineHeight: 22,
-                  color: '#6A7282',
-                  includeFontPadding: false,
-                }}
+                className="mt-2 font-sans text-body-xs font-normal text-object-alternative"
+                style={{ includeFontPadding: false }}
               >
                 {post.location}
                 {age ? ` · ${age}` : ''}
@@ -420,37 +379,23 @@ export default function PostDetail() {
                 }}
               >
                 <DetailBadge>{statusLabel}</DetailBadge>
-                <Text
-                  className="font-sans"
-                  style={{
-                    marginLeft: 'auto',
-                    fontSize: 12,
-                    lineHeight: 18,
-                    color: '#6A7282',
-                    includeFontPadding: false,
-                  }}
-                >
-                  요청 {requestCount} · 조회 {post.viewCount ?? 0}
-                </Text>
+                <PostDetailCounts
+                  requestCount={requestCount}
+                  viewCount={post.viewCount}
+                  className="ml-auto"
+                />
               </View>
               <View style={{ marginTop: 20 }}>
                 <DetailDivider />
               </View>
-              <View style={{ marginTop: 16, gap: 8 }}>
-                <InfoRow label="카테고리" value={post.category} />
-                <InfoRow label="상품상태" value={post.condition} />
-                <InfoRow label="원해요" value={post.wanted} />
+              <View className="mt-4 gap-3">
+                <DetailField label="교환 희망" value={post.wanted} />
+                <DetailField label="카테고리" value={post.category} />
+                <DetailField label="상품상태" value={post.condition} />
               </View>
               <Text
-                className="font-sans"
-                style={{
-                  marginTop: 24,
-                  marginBottom: 24,
-                  fontSize: 16,
-                  lineHeight: 26,
-                  color: '#364153',
-                  includeFontPadding: false,
-                }}
+                className="my-6 font-sans text-body-md font-normal text-object-bold"
+                style={{ includeFontPadding: false }}
               >
                 {post.description || '등록된 상세 설명이 없어요.'}
               </Text>
@@ -469,64 +414,12 @@ export default function PostDetail() {
                 </View>
               )}
               <DetailDivider />
-              <View
-                style={{
-                  marginTop: 16,
-                  marginBottom: 8,
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: 16,
-                  minHeight: 22,
-                }}
+              <Text
+                accessibilityRole="header"
+                className="mb-3 mt-4 font-sans text-label-md font-semibold text-object-boldest"
               >
-                <Text
-                  numberOfLines={1}
-                  className="font-sans"
-                  style={{
-                    width: 56,
-                    flexShrink: 0,
-                    fontSize: 14,
-                    lineHeight: 22,
-                    color: '#6A7282',
-                    includeFontPadding: false,
-                  }}
-                >
-                  교환장소
-                </Text>
-                <View
-                  style={{
-                    flex: 1,
-                    minWidth: 0,
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: 4,
-                  }}
-                >
-                  <Text
-                    numberOfLines={1}
-                    ellipsizeMode="tail"
-                    className="font-sans"
-                    style={{
-                      flexShrink: 1,
-                      fontSize: 14,
-                      lineHeight: 22,
-                      color: '#030712',
-                      includeFontPadding: false,
-                    }}
-                  >
-                    {post.location}
-                  </Text>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel="교환 장소 지도 열기"
-                    onPress={() => setMapOpen(true)}
-                    hitSlop={12}
-                    style={{ width: 16, height: 16, flexShrink: 0 }}
-                  >
-                    <Icon icon={CaretRightIcon} size="md" color="#364153" />
-                  </Pressable>
-                </View>
-              </View>
+                교환 장소
+              </Text>
               <View
                 style={{
                   height: 120,
@@ -548,78 +441,19 @@ export default function PostDetail() {
                 )}
                 {!!post.locationPoint && <MapPreviewButton onPress={() => setMapOpen(true)} />}
               </View>
-              {!!post.locationDetail && (
-                <Text
-                  className="font-sans"
-                  style={{
-                    marginTop: 8,
-                    fontSize: 14,
-                    lineHeight: 22,
-                    color: '#030712',
-                    includeFontPadding: false,
-                  }}
-                >
-                  {post.locationDetail}
-                </Text>
-              )}
+              <View className="mt-3 gap-3">
+                <DetailField label="위치" value={post.location} />
+                {!!post.locationDetail && (
+                  <DetailField label="상세 주소" value={post.locationDetail} />
+                )}
+              </View>
             </View>
             <View style={{ marginTop: 24, height: 6, backgroundColor: '#F3F4F6' }} />
-            <View
-              style={{
-                minHeight: 74,
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 12,
-                paddingHorizontal: 16,
-                paddingVertical: 16,
-              }}
-            >
-              <Thumbnail
-                size={40}
-                cornerStyle="rounded"
-                variant="hollow"
-                accessibilityLabel="작성자 프로필 이미지"
-              />
-              <View style={{ flex: 1, minWidth: 0 }}>
-                <Text
-                  numberOfLines={1}
-                  className="font-sans"
-                  style={{
-                    fontSize: 16,
-                    lineHeight: 22,
-                    letterSpacing: -0.16,
-                    color: '#030712',
-                    includeFontPadding: false,
-                  }}
-                >
-                  {authorName}
-                </Text>
-                <Text
-                  className="font-sans"
-                  style={{
-                    fontSize: 13,
-                    lineHeight: 20,
-                    color: '#6A7282',
-                    includeFontPadding: false,
-                  }}
-                >
-                  교환 완료 {post.author.completedCount}회
-                </Text>
-              </View>
-              <Text
-                className="font-sans"
-                style={{
-                  fontSize: 14,
-                  lineHeight: 20,
-                  letterSpacing: -0.14,
-                  color: '#6A7282',
-                  textAlign: 'right',
-                  includeFontPadding: false,
-                }}
-              >
-                매너 지표 —
-              </Text>
-            </View>
+            <PostAuthorRow
+              nickname={authorName}
+              completedCount={post.author.completedCount}
+              onPress={openAuthorProfile}
+            />
           </>
         )}
       </ScrollView>
@@ -633,9 +467,11 @@ export default function PostDetail() {
             flexShrink: 0,
           }}
         >
-          <Pressable
-            accessibilityRole="button"
-            accessibilityState={{ disabled: actionDisabled }}
+          <Button
+            hierarchy="accent"
+            size="lg"
+            labelWeight="bold"
+            className="self-stretch !rounded-12"
             disabled={actionDisabled}
             onPress={() => {
               if (post.isMine) {
@@ -648,33 +484,13 @@ export default function PostDetail() {
                 router.push({ pathname: '/chat/[id]', params: { id: String(post.chatRoomId) } });
               }
             }}
-            style={{
-              height: 52,
-              width: '100%',
-              borderRadius: 12,
-              backgroundColor: actionDisabled ? '#D1D5DC' : '#9C43FF',
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
           >
-            <Text
-              className="font-sans"
-              style={{
-                fontSize: 18,
-                lineHeight: 24,
-                letterSpacing: -0.18,
-                color: actionDisabled ? '#99A1AF' : '#FFFFFF',
-                includeFontPadding: false,
-              }}
-            >
-              {actionLabel}
-            </Text>
-          </Pressable>
+            {actionLabel}
+          </Button>
         </View>
       )}
       <BottomSheet
         visible={canOpenExchangeSheet && exchangeSheetOpen}
-        animationType="slide"
         onRequestClose={closeExchangeSheet}
         onDismiss={() => {
           const pathname = pendingExchangeRoute.current;
@@ -709,18 +525,20 @@ export default function PostDetail() {
       </BottomSheet>
       <BottomSheet
         visible={!post.isMine && postMenuOpen}
-        animationType="slide"
+        minimumBottomInset={34}
         onRequestClose={closePostMenu}
+        onDismiss={() => {
+          const action = pendingOtherPostAction.current;
+          pendingOtherPostAction.current = null;
+          action?.();
+        }}
       >
         <View className="pt-2">
           <ListItem
             label="신고하기"
-            leading={{ type: 'icon', icon: SirenIcon }}
-            feedback="destructive"
-            onPress={() => {
-              closePostMenu();
-              router.push({ pathname: '/post/report', params: { id, fromChat } });
-            }}
+            leading={{ type: 'icon', icon: SirenIcon, color: semantic.object.bolder }}
+            trailing="chevronRight"
+            onPress={() => closeOtherPostMenuAndRun(() => router.push({ pathname: '/post/report', params: { id, fromChat } }))}
           />
         </View>
         <View className="pb-2 pt-3">
@@ -971,23 +789,7 @@ export default function PostDetail() {
             <View className="h-3 items-center justify-end">
               <View className="h-1 w-12 rounded-max bg-object-subtlest" />
             </View>
-            <View className="min-h-[82px] gap-1 px-4 py-3.5">
-              <Text
-                accessibilityRole="header"
-                className="font-sans text-[20px] leading-[26px] text-[#2E303D]"
-                style={{ includeFontPadding: false, letterSpacing: -0.2 }}
-              >
-                {post.location}
-              </Text>
-              {!!post.place.regionName && (
-                <Text
-                  className="font-sans text-[15px] leading-6 text-[#00051E8D]"
-                  style={{ includeFontPadding: false }}
-                >
-                  {post.place.regionName}
-                </Text>
-              )}
-            </View>
+            <PlaceSummary name={post.location} address={post.place.regionName} className="min-h-[82px]" />
           </View>
         </View>
       </Modal>

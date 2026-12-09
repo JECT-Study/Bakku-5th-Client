@@ -17,14 +17,83 @@ type Props = {
   onAuthorPress: () => void;
 };
 
-const fieldText = 'font-sans text-[14px] leading-5 tracking-[-0.14px]';
-const metadataText = 'font-sans text-[13px] leading-5 text-[#00051E8D]';
+const fieldText = 'font-sans text-label-md';
+const metadataText = 'font-sans text-body-xs font-normal text-object-alternative';
 
-function DetailField({ label, value }: { label: string; value: string }) {
+export function PostAuthorRow({
+  nickname,
+  completedCount,
+  onPress,
+}: {
+  nickname: string;
+  completedCount: number;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${nickname} 프로필 보기`}
+      className="min-h-[92px] flex-row items-center gap-3 px-4 py-6"
+      onPress={onPress}
+    >
+      <View className="size-11 items-center justify-center rounded-full border border-stroke-alpha-subtlest bg-stroke-alpha-subtle">
+        <Icon icon={UserIcon} size="xl" weight="fill" color="#FFFFFF" />
+      </View>
+      <View className="min-w-0 flex-1 gap-0.5">
+        <Text
+          numberOfLines={1}
+          className="font-sans text-label-lg font-bold text-object-bold"
+          style={{ includeFontPadding: false }}
+        >
+          {nickname}
+        </Text>
+        <Text className={metadataText} style={{ includeFontPadding: false }}>
+          교환완료 {completedCount}회
+        </Text>
+      </View>
+    </Pressable>
+  );
+}
+
+export function PostDetailCounts({
+  requestCount,
+  viewCount = 0,
+  className = '',
+}: {
+  requestCount: number;
+  viewCount?: number | null;
+  className?: string;
+}) {
+  const countText = 'font-sans text-label-sm font-normal text-object-alternative';
+
+  return (
+    <View className={`flex-row items-center gap-1.5 ${className}`}>
+      <Text className={countText} style={{ includeFontPadding: false }}>
+        요청 {requestCount}
+      </Text>
+      <TextDivider />
+      <Text className={countText} style={{ includeFontPadding: false }}>
+        조회 {viewCount ?? 0}
+      </Text>
+    </View>
+  );
+}
+
+export function DetailField({ label, value }: { label: string; value: string }) {
   return (
     <View className="flex-row gap-4">
-      <Text className={`w-[52px] ${fieldText} text-[#00051E8D]`}>{label}</Text>
-      <Text className={`flex-1 ${fieldText} text-[#2E303D]`}>{value}</Text>
+      <Text
+        className={`w-[52px] ${fieldText} font-normal text-object-alternative`}
+        style={{ includeFontPadding: false }}
+      >
+        {label}
+      </Text>
+      <Text
+        className={`flex-1 ${fieldText} font-medium text-object-bold`}
+        style={{ includeFontPadding: false }}
+      >
+        {value}
+      </Text>
     </View>
   );
 }
@@ -57,7 +126,8 @@ export default function OtherPostDetails({
         )}
         <Text
           accessibilityRole="header"
-          className="font-sans text-[20px] leading-[26px] tracking-[-0.2px] text-[#1A1B27]"
+          className="font-sans text-title-2 font-bold text-object-boldest"
+          style={{ includeFontPadding: false }}
         >
           {post.title}
         </Text>
@@ -72,10 +142,10 @@ export default function OtherPostDetails({
         </View>
         {exchangeTimeLeft !== undefined && (
           <View className="mt-3 min-h-12 flex-row items-center gap-2 rounded-xl border border-[#EAEBF0] px-4 py-2">
-            <Text className={`flex-1 ${fieldText} text-[#00051E8D]`}>교환 가능 시간</Text>
-            <Text
-              className={`${fieldText} text-right ${expiringSoon ? 'text-[#EC0042]' : 'text-[#000419AA]'}`}
-            >
+            <Text className={`flex-1 ${fieldText} font-semibold text-object-alternative`}>
+              지금 교환 시간
+            </Text>
+            <Text className={`${fieldText} text-right font-semibold text-stroke-alpha-bold`}>
               {`${formatExchangeTimeLeft(exchangeTimeLeft)} 남음`}
             </Text>
           </View>
@@ -89,7 +159,7 @@ export default function OtherPostDetails({
           <DetailField label="상품상태" value={post.opened ? '개봉' : '미개봉'} />
         </View>
         {!!post.description && (
-          <Text className="font-sans text-[15px] leading-6 text-[#2E303D]">{post.description}</Text>
+          <Text className="font-sans text-body-md font-normal text-object-bold">{post.description}</Text>
         )}
         {!!post.tags?.length && (
           <View className="flex-row flex-wrap gap-2">
@@ -100,19 +170,11 @@ export default function OtherPostDetails({
             ))}
           </View>
         )}
-        <View className="flex-row items-center gap-1.5">
-          <Text className="font-sans text-[12px] leading-[18px] text-[#00051E8D]">
-            요청 {post.requestCount}
-          </Text>
-          <TextDivider />
-          <Text className="font-sans text-[12px] leading-[18px] text-[#00051E8D]">
-            조회 {post.viewCount ?? 0}
-          </Text>
-        </View>
+        <PostDetailCounts requestCount={post.requestCount} viewCount={post.viewCount} />
       </View>
       <View className="h-2.5 bg-[#F2F4F6]" />
       <View className="gap-3 px-4 py-6">
-        <Text accessibilityRole="header" className={`${fieldText} font-semibold text-[#1A1B27]`}>
+        <Text accessibilityRole="header" className={`${fieldText} font-semibold text-object-boldest`}>
           교환 장소
         </Text>
         <View className="h-[120px] overflow-hidden rounded-xl border border-[#00264E0D] bg-[#F2F4F6]">
@@ -125,22 +187,11 @@ export default function OtherPostDetails({
         </View>
       </View>
       <View className="h-2.5 bg-[#F2F4F6]" />
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`${post.author.nickname} 프로필 보기`}
-        className="min-h-[92px] flex-row items-center gap-3 px-4 py-6"
+      <PostAuthorRow
+        nickname={post.author.nickname}
+        completedCount={post.author.completedCount}
         onPress={onAuthorPress}
-      >
-        <View className="size-11 items-center justify-center rounded-full border border-[#00264E0D] bg-[#000D4B25]">
-          <Icon icon={UserIcon} size="xl" weight="fill" color="#FFFFFF" />
-        </View>
-        <View className="flex-1">
-          <Text className="font-sans text-[16px] leading-[22px] tracking-[-0.16px] text-[#2E303D]">
-            {post.author.nickname}
-          </Text>
-          <Text className={metadataText}>교환완료 {post.author.completedCount}회</Text>
-        </View>
-      </Pressable>
+      />
     </>
   );
 }

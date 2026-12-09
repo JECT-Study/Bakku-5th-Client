@@ -32,6 +32,7 @@ import { useValidationScroll } from '../utils/useValidationScroll';
 
 type ExchangeGoodsProps = {
   editing?: boolean;
+  headerTitle: string;
   chatEdit?: boolean;
   submitting?: boolean;
   submitToast?: string | null;
@@ -94,7 +95,7 @@ export default function ExchangeGoods(props: ExchangeGoodsProps) {
     >
       <TopNavigation
         type="screen"
-        title={chatEdit ? '제품 정보 수정' : props.editing ? '교환글 수정' : '교환글 작성'}
+        title={chatEdit ? '제품 정보 수정' : props.headerTitle}
         onBack={props.onBack}
         trailingLabel="그만두기"
         onTrailingPress={props.onQuit}
@@ -116,15 +117,15 @@ export default function ExchangeGoods(props: ExchangeGoodsProps) {
           className={
             chatEdit
               ? 'mt-8 font-sans text-[24px] leading-8 tracking-[-0.48px] text-[#2E303D]'
-              : 'mt-[22px] font-sans text-[20px] leading-[26px] tracking-[-0.2px] text-[#030712]'
+              : 'mt-[34px] font-sans text-title-3 font-bold text-object-bold'
           }
         >
-          {chatEdit ? '교환할 제품을 알려주세요.' : '어떤 굿즈를 내놓을까요?'}
+          {chatEdit ? '교환할 제품을 알려주세요.' : '어떤 제품을 내놓을까요?'}
         </Text>
         <View onLayout={fieldLayout('photos')} className="mt-8 gap-3">
           <Text
             style={{ includeFontPadding: false }}
-            className="font-sans text-[14px] leading-5 text-[#030712]"
+            className="font-sans text-label-md font-bold text-object-boldest"
           >
             사진
           </Text>
@@ -220,6 +221,7 @@ export default function ExchangeGoods(props: ExchangeGoodsProps) {
           <TextField
             inputRef={titleRef}
             label="제품명"
+            labelWeight="bold"
             placeholder="제품명을 입력해주세요."
             placeholderTextColor="#99A1AF"
             value={props.title}
@@ -231,7 +233,7 @@ export default function ExchangeGoods(props: ExchangeGoodsProps) {
         </View>
         {!chatEdit && (
           <View onLayout={fieldLayout('category')} className="mt-8 gap-3">
-            <Text className="font-sans text-[14px] leading-5 text-[#030712]">카테고리</Text>
+            <Text className="font-sans text-label-md font-bold text-object-boldest">카테고리</Text>
             <View
               accessibilityRole="radiogroup"
               accessibilityLabel="카테고리"
@@ -263,7 +265,7 @@ export default function ExchangeGoods(props: ExchangeGoodsProps) {
           </View>
         )}
         <View onLayout={fieldLayout('condition')} className="mt-8 gap-3">
-          <Text className="font-sans text-[14px] leading-5 text-[#030712]">제품 상태</Text>
+          <Text className="font-sans text-label-md font-bold text-object-boldest">제품 상태</Text>
           <View
             accessibilityRole="radiogroup"
             accessibilityLabel="제품 상태"
@@ -295,8 +297,8 @@ export default function ExchangeGoods(props: ExchangeGoodsProps) {
         </View>
         {!chatEdit && (
           <View className="mt-8 gap-3">
-            <Text className="font-sans text-[14px] leading-5 tracking-[-0.14px] text-[#030712]">
-              태그 (선택)
+            <Text className="font-sans text-label-md font-bold text-object-boldest">
+              태그 <Text className="font-normal text-object-assistive">(선택)</Text>
             </Text>
             <Pressable
               accessibilityRole="button"
