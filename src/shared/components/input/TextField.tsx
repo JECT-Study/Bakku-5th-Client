@@ -105,7 +105,10 @@ export function TextField({
             multiline={multiline}
             textAlignVertical={multiline ? 'top' : 'center'}
             placeholderTextColor={disabled ? semantic.object.subtler : semantic.object.assistive}
-            className={`flex-1 p-0 font-sans text-body-lg ${disabled ? 'text-object-subtler' : 'text-object-bolder'}`}
+            // 한 줄 입력은 lineHeight 를 주지 않고 높이를 26(body-lg 줄 높이)으로 고정한다.
+            // iOS 한 줄 입력칸은 플레이스홀더만 lineHeight 로 높이를 재고 값은 폰트 높이로 재서,
+            // lineHeight 를 주면 입력하는 순간 칸이 줄어들고 글자가 가운데에서 벗어난다.
+            className={`flex-1 p-0 font-sans ${multiline ? 'text-body-lg' : 'h-[26px] text-[16px] tracking-[0.02px]'} ${disabled ? 'text-object-subtler' : 'text-object-bolder'}`}
             onFocus={(event) => {
               setFocused(true);
               onFocus?.(event);
@@ -130,6 +133,7 @@ export function TextField({
         </View>
         {message ? (
           <Text
+            accessibilityLiveRegion="polite"
             className={`font-sans text-label-md font-normal ${disabled ? 'text-object-subtler' : hasError ? 'text-theme-red-bold' : 'text-object-alternative'}`}
           >
             {message}
