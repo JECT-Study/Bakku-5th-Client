@@ -159,7 +159,9 @@ export default function OtherPostDetails({
           <DetailField label="상품상태" value={post.opened ? '개봉' : '미개봉'} />
         </View>
         {!!post.description && (
-          <Text className="font-sans text-body-md font-normal text-object-bold">{post.description}</Text>
+          <Text className="font-sans text-body-md font-normal text-object-bold">
+            {post.description}
+          </Text>
         )}
         {!!post.tags?.length && (
           <View className="flex-row flex-wrap gap-2">
@@ -174,7 +176,10 @@ export default function OtherPostDetails({
       </View>
       <View className="h-2.5 bg-[#F2F4F6]" />
       <View className="gap-3 px-4 py-6">
-        <Text accessibilityRole="header" className={`${fieldText} font-semibold text-object-boldest`}>
+        <Text
+          accessibilityRole="header"
+          className={`${fieldText} font-semibold text-object-boldest`}
+        >
           교환 장소
         </Text>
         <View className="h-[120px] overflow-hidden rounded-xl border border-[#00264E0D] bg-[#F2F4F6]">

@@ -1,7 +1,16 @@
 import { semantic } from '@/design-tokens';
 import { MANNER_TIERS } from '@/features/mypage/utils/mannerTier';
 import { useAuthStore } from '@/shared/api/useAuthStore';
-import { Badge, BottomSheet, Button, EmptyState, Icon, ListItem, Thumbnail, TopNavigation } from '@/shared/components';
+import {
+  Badge,
+  BottomSheet,
+  Button,
+  EmptyState,
+  Icon,
+  ListItem,
+  Thumbnail,
+  TopNavigation,
+} from '@/shared/components';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
@@ -88,7 +97,13 @@ export default function PostAuthorProfile() {
         title="프로필"
         actions={
           canManageMember && !blocking
-            ? [{ icon: DotsThreeVerticalIcon, accessibilityLabel: '프로필 더보기', onPress: () => setMenuOpen(true) }]
+            ? [
+                {
+                  icon: DotsThreeVerticalIcon,
+                  accessibilityLabel: '프로필 더보기',
+                  onPress: () => setMenuOpen(true),
+                },
+              ]
             : undefined
         }
         onBack={() => {
@@ -127,17 +142,28 @@ export default function PostAuthorProfile() {
                   <Icon icon={UserIcon} size="xl" weight="fill" color="#FFFFFF" />
                 </View>
                 <View className="min-w-0 flex-1 gap-0.5">
-                  <Text className="font-sans text-title-2 font-bold text-object-bold" style={{ includeFontPadding: false }}>
+                  <Text
+                    className="font-sans text-title-2 font-bold text-object-bold"
+                    style={{ includeFontPadding: false }}
+                  >
                     {author.data.nickname}
                   </Text>
-                  <Text className="font-sans text-body-xs text-object-alternative" style={{ includeFontPadding: false }}>
+                  <Text
+                    className="font-sans text-body-xs text-object-alternative"
+                    style={{ includeFontPadding: false }}
+                  >
                     {author.data.completedCount === 0
                       ? '첫 교환을 기다리고 있어요'
                       : `교환완료 ${author.data.completedCount}회`}
                   </Text>
                 </View>
                 {tierStyle ? (
-                  <Badge {...tierStyle.badge} variant="alpha" size="lg" className="max-w-[35%] self-center">
+                  <Badge
+                    {...tierStyle.badge}
+                    variant="alpha"
+                    size="lg"
+                    className="max-w-[35%] self-center"
+                  >
                     {tierStyle.label}
                   </Badge>
                 ) : null}
@@ -261,10 +287,14 @@ export default function PostAuthorProfile() {
             label="신고하기"
             leading={{ type: 'icon', icon: SirenIcon, color: semantic.object.bolder }}
             trailing="chevronRight"
-            onPress={() => closeMenuAndRun(() => router.push({
-              pathname: '/me/exchange-report',
-              params: { memberId: validUserId, source: 'profile', postId },
-            }))}
+            onPress={() =>
+              closeMenuAndRun(() =>
+                router.push({
+                  pathname: '/me/exchange-report',
+                  params: { memberId: validUserId, source: 'profile', postId },
+                }),
+              )
+            }
           />
           {author.data && (
             <ListItem

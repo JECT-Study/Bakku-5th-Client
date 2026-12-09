@@ -538,7 +538,11 @@ export default function PostDetail() {
             label="신고하기"
             leading={{ type: 'icon', icon: SirenIcon, color: semantic.object.bolder }}
             trailing="chevronRight"
-            onPress={() => closeOtherPostMenuAndRun(() => router.push({ pathname: '/post/report', params: { id, fromChat } }))}
+            onPress={() =>
+              closeOtherPostMenuAndRun(() =>
+                router.push({ pathname: '/post/report', params: { id, fromChat } }),
+              )
+            }
           />
         </View>
         <View className="pb-2 pt-3">
@@ -789,7 +793,11 @@ export default function PostDetail() {
             <View className="h-3 items-center justify-end">
               <View className="h-1 w-12 rounded-max bg-object-subtlest" />
             </View>
-            <PlaceSummary name={post.location} address={post.place.regionName} className="min-h-[82px]" />
+            <PlaceSummary
+              name={post.location}
+              address={post.place.regionName}
+              className="min-h-[82px]"
+            />
           </View>
         </View>
       </Modal>

@@ -45,7 +45,10 @@ export function ExchangeReportScreen({ memberId, source, postId }: MemberReportT
       reasons={source === 'profile' ? REASONS.filter((reason) => reason !== 'item') : REASONS}
       onBack={() => router.back()}
       onReasonPress={(reason) =>
-        router.push({ pathname: '/me/exchange-report-detail', params: { memberId, reason, source, postId } })
+        router.push({
+          pathname: '/me/exchange-report-detail',
+          params: { memberId, reason, source, postId },
+        })
       }
     />
   );
@@ -60,7 +63,8 @@ export function ExchangeReportDetailScreen({
 }: MemberReportTarget & { reason?: string }) {
   const requestInProgress = useRef(false);
   const [submitting, setSubmitting] = useState(false);
-  const reportReason = isReportReason(reason) && !(source === 'profile' && reason === 'item') ? reason : 'other';
+  const reportReason =
+    isReportReason(reason) && !(source === 'profile' && reason === 'item') ? reason : 'other';
 
   const submit = async (detail?: string) => {
     const targetId = Number(memberId);
