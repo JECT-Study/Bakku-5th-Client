@@ -12,7 +12,7 @@ import { RadioMark } from './Radio';
 // 여러 줄은 부모가 세로로 쌓는다 (Figma 의 cellSlot).
 
 export type ListItemLeading =
-  | { type: 'icon'; icon: IconComponent }
+  | { type: 'icon'; icon: IconComponent; color?: string }
   | { type: 'radio'; checked: boolean }
   | { type: 'checkbox'; status: CheckboxStatus };
 
@@ -53,7 +53,7 @@ export function ListItem({
   if (muted) labelColor = 'text-object-subtler';
   else if (destructive) labelColor = 'text-theme-red-bold';
 
-  let leadingIconColor: string = object.alternative;
+  let leadingIconColor: string = (leading?.type === 'icon' && leading.color) || object.alternative;
   if (muted) leadingIconColor = object.subtler;
   else if (destructive) leadingIconColor = theme.red.bold;
 

@@ -1,4 +1,4 @@
-import { Button, Radio, RadioMark, TopNavigation } from '@/shared/components';
+import { Button, SelectionCard, TopNavigation } from '@/shared/components';
 import { XIcon } from 'phosphor-react-native/src/icons/X';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -57,7 +57,7 @@ export default function ExchangeTiming({
         >
           <Text
             accessibilityRole="header"
-            className="font-sans text-[28px] leading-[36px] tracking-[-0.56px] text-[#2E303D]"
+            className="font-sans text-title-4 font-bold text-object-bold"
             style={{ includeFontPadding: false }}
           >
             언제 교환할까요?
@@ -67,39 +67,15 @@ export default function ExchangeTiming({
             accessibilityLabel="교환 방식"
             style={{ marginTop: 40, gap: 8 }}
           >
-            {exchangeModes.map(({ value, title, description }) => {
-              const selected = onsite === value;
-              return (
-                <Pressable
-                  key={title}
-                  accessibilityRole="radio"
-                  accessibilityState={{ checked: selected }}
-                  accessibilityLabel={`${title}. ${description}`}
-                  onPress={() => onSelect(value)}
-                  style={{
-                    minHeight: 76,
-                    borderWidth: 2,
-                    borderColor: selected ? '#000419AA' : '#000D4B25',
-                    borderRadius: 8,
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: 12,
-                    paddingHorizontal: 14,
-                    paddingVertical: 10,
-                  }}
-                >
-                  <View className="flex-1 gap-0.5">
-                    <Text className="font-sans text-[16px] leading-[22px] tracking-[-0.16px] text-[#232531]">
-                      {title}
-                    </Text>
-                    <Text className="font-sans text-[13px] leading-5 text-[#00051E8D]">
-                      {description}
-                    </Text>
-                  </View>
-                  <RadioMark checked={selected} />
-                </Pressable>
-              );
-            })}
+            {exchangeModes.map(({ value, title, description }) => (
+              <SelectionCard
+                key={title}
+                title={title}
+                description={description}
+                selected={onsite === value}
+                onPress={() => onSelect(value)}
+              />
+            ))}
           </View>
         </ScrollView>
         <View
@@ -146,38 +122,30 @@ export default function ExchangeTiming({
     >
       <TopNavigation
         type="screen"
-        title="교환글 작성"
+        title="지금 교환"
         onBack={onBack}
         trailingLabel="그만두기"
         onTrailingPress={onQuit}
       />
       <ScrollView contentContainerClassName="px-4 pb-8" className="flex-1">
         <ExchangeProgress current={1} total={4} className="mt-6" />
-        <Text className="mb-[38px] mt-[30px] font-sans text-[20px] leading-[26px] tracking-[-0.2px] text-[#030712]">
+        <Text
+          accessibilityRole="header"
+          className="mb-[38px] mt-[30px] font-sans text-title-4 font-bold text-object-bold"
+          style={{ includeFontPadding: false }}
+        >
           언제까지 교환할 수 있나요?
         </Text>
         <View accessibilityRole="radiogroup" accessibilityLabel="교환 가능 시간" className="gap-2">
-          {options.map((option) => {
-            const selected = option.selected;
-            return (
-              <View
-                key={option.key}
-                className={`h-[54px] justify-center rounded-lg border ${selected ? 'border-2 border-[#364153]' : 'border-[#D1D5DC]'}`}
-              >
-                <Radio
-                  checked={selected}
-                  accessibilityLabel={option.title}
-                  onPress={option.onPress}
-                  className="h-full w-full items-center justify-end self-stretch px-4"
-                />
-                <View pointerEvents="none" className="absolute left-4 right-12 gap-1">
-                  <Text className="font-sans text-[16px] leading-[22px] tracking-[-0.16px] text-[#030712]">
-                    {option.title}
-                  </Text>
-                </View>
-              </View>
-            );
-          })}
+          {options.map((option) => (
+            <SelectionCard
+              key={option.key}
+              title={option.title}
+              selected={option.selected}
+              showRadio={false}
+              onPress={option.onPress}
+            />
+          ))}
         </View>
       </ScrollView>
       <View className="bg-white px-4 pt-3" style={{ paddingBottom: 8 + insets.bottom }}>

@@ -395,6 +395,7 @@ export default function Home({ searchVisible = false }: { searchVisible?: boolea
           backdropColor="#00000070"
           minimumBottomInset={regionSheetMinimumBottomInset}
           title="검색 위치 설정"
+          titleWeight="bold"
         >
           <ScrollView
             style={{

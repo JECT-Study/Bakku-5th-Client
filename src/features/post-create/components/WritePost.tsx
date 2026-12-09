@@ -81,6 +81,7 @@ export default function WritePost({
   );
   const [onsite, setOnsite] = useState(true);
   const totalSteps = !editing && onsite ? 4 : 3;
+  const headerTitle = editing ? '교환글 수정' : onsite ? '지금 교환' : '일반 교환';
   const [minutes, setMinutes] = useState(0);
   const [description, setDescription] = useState(originalPost?.description ?? '');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -315,6 +316,7 @@ export default function WritePost({
       return (
         <ExchangeGoods
           editing={editing}
+          headerTitle={headerTitle}
           chatEdit={chatEdit}
           submitting={isSubmitting}
           submitToast={chatEdit ? toast : undefined}
@@ -346,7 +348,7 @@ export default function WritePost({
     if (step === 4) {
       return (
         <ExchangeWanted
-          editing={editing}
+          headerTitle={headerTitle}
           progress={{ current: totalSteps - 1, total: totalSteps }}
           wanted={wanted}
           onWantedChange={setWanted}
@@ -361,6 +363,7 @@ export default function WritePost({
     return (
       <ExchangePlace
         editing={editing}
+        headerTitle={headerTitle}
         progress={{ current: totalSteps, total: totalSteps }}
         location={location}
         detail={locationDetail}

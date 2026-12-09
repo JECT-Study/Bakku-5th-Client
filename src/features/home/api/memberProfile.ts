@@ -1,5 +1,6 @@
 import { isAxiosError } from 'axios';
 
+import type { MannerTier } from '@/features/mypage/api/mypageApi';
 import { apiRequest, type ApiResponse } from '@/shared/api/client';
 
 type MemberProfile = {
@@ -7,17 +8,21 @@ type MemberProfile = {
   nickname: string;
   completedCount: number;
   isMe: boolean;
-  mannerTier: string | null;
+  mannerTier: MannerTier | null;
 };
 
-export class MemberProfileUnavailableError extends Error {}
+export class MemberProfileUnavailableError extends Error {
+  constructor(message: string, readonly code?: string) {
+    super(message);
+  }
+}
 
 function getUnavailableMessage(code?: string) {
   switch (code) {
     case 'MEMBER_201':
       return '회원을 찾을 수 없어요.';
     case 'MEMBER_202':
-      return '이 회원의 프로필은 더 이상 볼 수 없어요.';
+      return '탈퇴한 회원입니다.';
     case 'MEMBER_203':
       return '차단 관계로 이 회원의 프로필을 볼 수 없어요.';
   }
@@ -29,15 +34,16 @@ export async function getMemberProfile(userId: string, signal?: AbortSignal) {
     url: `/v1/members/${encodeURIComponent(userId)}`,
     signal,
   }).catch((error: unknown) => {
-    const message = isAxiosError<ApiResponse<unknown>>(error)
-      ? getUnavailableMessage(error.response?.data?.code)
+    const code = isAxiosError<ApiResponse<unknown>>(error)
+      ? error.response?.data?.code
       : undefined;
-    if (message) throw new MemberProfileUnavailableError(message);
+    const message = getUnavailableMessage(code);
+    if (message) throw new MemberProfileUnavailableError(message, code);
     throw error;
   });
   if (!data?.success || !data.data) {
     const message = getUnavailableMessage(data?.code);
-    if (message) throw new MemberProfileUnavailableError(message);
+    if (message) throw new MemberProfileUnavailableError(message, data?.code);
     throw new Error('게시자 프로필을 불러오지 못했어요.');
   }
   return data.data;

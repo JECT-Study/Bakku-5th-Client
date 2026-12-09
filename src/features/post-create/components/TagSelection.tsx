@@ -74,7 +74,10 @@ export default function TagSelection({ editing = false }: { editing?: boolean })
         })
       : [];
   const addTag = (tag: string) => {
-    if (tags.some((selected) => selected.toLowerCase() === tag.toLowerCase())) return;
+    if (tags.some((selected) => selected.toLowerCase() === tag.toLowerCase())) {
+      setToast('이미 추가한 태그예요.');
+      return;
+    }
     if (tags.length >= maxTags) {
       setToast(maxTagsMessage);
       return;

@@ -17,6 +17,7 @@ type TextFieldProps = Omit<TextInputProps, 'editable' | 'style'> & {
   /** 검증에 실패한 첫 입력칸에 포커스를 줄 수 있도록 내부 TextInput의 ref를 받는다. */
   inputRef?: Ref<ComponentRef<typeof TextInput>>;
   label?: string;
+  labelWeight?: 'semibold' | 'bold';
   /** 레이블 옆 '(선택)' 표시 */
   optional?: boolean;
   helperText?: string;
@@ -40,6 +41,7 @@ const TRAILING: Record<TextFieldTrailing, { icon: IconComponent; label: string }
 
 export function TextField({
   label,
+  labelWeight = 'semibold',
   optional = false,
   helperText,
   error,
@@ -75,7 +77,7 @@ export function TextField({
       {label ? (
         <View className="flex-row items-center gap-0.5">
           <Text
-            className={`font-sans text-label-md font-semibold ${disabled ? 'text-object-subtler' : 'text-object-boldest'}`}
+            className={`font-sans text-label-md ${labelWeight === 'bold' ? 'font-bold' : 'font-semibold'} ${disabled ? 'text-object-subtler' : 'text-object-boldest'}`}
           >
             {label}
           </Text>

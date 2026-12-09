@@ -24,6 +24,7 @@ type BottomSheetProps = {
   backdropColor?: string;
   className?: string;
   title?: string;
+  titleWeight?: 'semibold' | 'bold';
   description?: string;
   /** 위쪽 손잡이 */
   handleVisible?: boolean;
@@ -45,6 +46,7 @@ export function BottomSheet({
   backdropColor,
   className = 'rounded-t-24 bg-surface-standard',
   title,
+  titleWeight = 'semibold',
   description,
   handleVisible = true,
   closeButtonVisible = false,
@@ -88,7 +90,7 @@ export function BottomSheet({
                 {title ? (
                   <Text
                     accessibilityRole="header"
-                    className="font-sans text-title-2 font-semibold text-object-bold"
+                    className={`font-sans text-title-2 ${titleWeight === 'bold' ? 'font-bold' : 'font-semibold'} text-object-bold`}
                   >
                     {title}
                   </Text>

@@ -1,12 +1,19 @@
+import { semantic } from '@/design-tokens';
+import { MANNER_TIERS } from '@/features/mypage/utils/mannerTier';
 import { useAuthStore } from '@/shared/api/useAuthStore';
-import { EmptyState, Icon, Thumbnail, TopNavigation } from '@/shared/components';
+import { Badge, BottomSheet, Button, EmptyState, Icon, ListItem, Thumbnail, TopNavigation } from '@/shared/components';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { DotsThreeVerticalIcon } from 'phosphor-react-native/src/icons/DotsThreeVertical';
+import { ProhibitIcon } from 'phosphor-react-native/src/icons/Prohibit';
+import { SirenIcon } from 'phosphor-react-native/src/icons/Siren';
 import { UserIcon } from 'phosphor-react-native/src/icons/User';
+import { useRef, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
+  Platform,
   Pressable,
   Text,
   View,
@@ -17,9 +24,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getMemberProfile, MemberProfileUnavailableError } from '../api/memberProfile';
 import { getMemberPosts } from '../api/memberPosts';
 import { postImageSource } from '../api/postDetail';
+import { useBlockPostAuthor } from '../hooks/useBlockPostAuthor';
 
 export default function PostAuthorProfile() {
   const { userId, postId } = useLocalSearchParams<{ userId?: string; postId?: string }>();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const { blocking, confirmBlock } = useBlockPostAuthor();
+  const pendingMenuAction = useRef<(() => void) | null>(null);
   const { width } = useWindowDimensions();
   const { bottom } = useSafeAreaInsets();
   const tileSize = Math.max(1, (width - 40 - 24) / 3);
@@ -36,6 +47,8 @@ export default function PostAuthorProfile() {
   });
   const unavailableError =
     author.error instanceof MemberProfileUnavailableError ? author.error : null;
+  const tier = author.data?.mannerTier;
+  const tierStyle = tier ? MANNER_TIERS[tier] : undefined;
   const memberPosts = useInfiniteQuery({
     queryKey: ['member-posts', validUserId, sessionId],
     queryFn: ({ pageParam, signal }) => getMemberPosts(validUserId, pageParam, signal),
@@ -59,6 +72,13 @@ export default function PostAuthorProfile() {
           ).values(),
         )
       : [];
+  const canManageMember = author.isSuccess && !author.isFetching && !author.data.isMe;
+
+  const closeMenuAndRun = (action: () => void) => {
+    if (Platform.OS === 'ios') pendingMenuAction.current = action;
+    setMenuOpen(false);
+    if (Platform.OS !== 'ios') action();
+  };
 
   return (
     <View className="flex-1 bg-white">
@@ -66,6 +86,11 @@ export default function PostAuthorProfile() {
       <TopNavigation
         type="screen"
         title="프로필"
+        actions={
+          canManageMember && !blocking
+            ? [{ icon: DotsThreeVerticalIcon, accessibilityLabel: '프로필 더보기', onPress: () => setMenuOpen(true) }]
+            : undefined
+        }
         onBack={() => {
           if (router.canGoBack()) router.back();
           else router.replace('/(main)/home');
@@ -73,6 +98,15 @@ export default function PostAuthorProfile() {
       />
       {canLoad && author.isFetching ? (
         <ActivityIndicator className="mt-8" />
+      ) : unavailableError?.code === 'MEMBER_202' ? (
+        <View className="flex-1 items-center justify-center px-4" style={{ paddingBottom: bottom }}>
+          <Text
+            className="text-center font-sans text-body-lg font-normal text-[#99A1AF]"
+            style={{ includeFontPadding: false, letterSpacing: 0 }}
+          >
+            {unavailableError.message}
+          </Text>
+        </View>
       ) : canLoad && author.isSuccess ? (
         <FlatList
           data={posts}
@@ -93,31 +127,31 @@ export default function PostAuthorProfile() {
                   <Icon icon={UserIcon} size="xl" weight="fill" color="#FFFFFF" />
                 </View>
                 <View className="min-w-0 flex-1 gap-0.5">
-                  <Text className="font-sans text-[20px] leading-[26px] tracking-[-0.2px] text-[#2E303D]">
+                  <Text className="font-sans text-title-2 font-bold text-object-bold" style={{ includeFontPadding: false }}>
                     {author.data.nickname}
                   </Text>
-                  <Text className="font-sans text-[13px] leading-5 text-[#00051E8D]">
-                    교환완료 {author.data.completedCount}회
+                  <Text className="font-sans text-body-xs text-object-alternative" style={{ includeFontPadding: false }}>
+                    {author.data.completedCount === 0
+                      ? '첫 교환을 기다리고 있어요'
+                      : `교환완료 ${author.data.completedCount}회`}
                   </Text>
                 </View>
-                {author.data.mannerTier ? (
-                  <View className="min-h-[22px] max-w-[35%] items-center justify-center rounded bg-[#EEF4FF] px-1.5 py-0.5">
-                    <Text className="text-center font-sans text-[12px] leading-[18px] tracking-[-0.12px] text-[#0042A4]">
-                      {author.data.mannerTier}
-                    </Text>
-                  </View>
+                {tierStyle ? (
+                  <Badge {...tierStyle.badge} variant="alpha" size="lg" className="max-w-[35%] self-center">
+                    {tierStyle.label}
+                  </Badge>
                 ) : null}
               </View>
               <View className="h-2.5 bg-[#F2F4F6]" />
               <View className="flex-row items-center gap-1.5 px-5 pb-4 pt-6">
                 <Text
                   accessibilityRole="header"
-                  className="font-sans text-[14px] leading-5 tracking-[-0.14px] text-[#2E303D]"
+                  className="font-sans text-label-md font-bold text-object-bold"
                 >
-                  교환중인 제품
+                  교환 가능한 제품
                 </Text>
-                {posts.length > 0 ? (
-                  <Text className="font-sans text-[14px] leading-5 text-[#000A3161]">
+                {memberPosts.isSuccess ? (
+                  <Text className="font-sans text-label-md font-normal text-object-assistive">
                     {posts.length}
                     {memberPosts.hasNextPage ? '+' : ''}
                   </Text>
@@ -186,13 +220,15 @@ export default function PostAuthorProfile() {
               <View className="gap-0.5">
                 <Text
                   numberOfLines={2}
-                  className="font-sans text-[14px] leading-5 tracking-[-0.14px] text-[#2E303D]"
+                  className="font-sans text-label-md font-medium text-object-bold"
+                  style={{ includeFontPadding: false }}
                 >
                   {item.title}
                 </Text>
                 <Text
                   numberOfLines={1}
-                  className="font-sans text-[11px] leading-4 tracking-[-0.11px] text-[#00051E8D]"
+                  className="font-sans text-label-xs font-normal text-object-alternative"
+                  style={{ includeFontPadding: false }}
                 >
                   {item.regionName}
                 </Text>
@@ -210,6 +246,42 @@ export default function PostAuthorProfile() {
           }
         />
       )}
+      <BottomSheet
+        visible={menuOpen}
+        minimumBottomInset={34}
+        onRequestClose={() => setMenuOpen(false)}
+        onDismiss={() => {
+          const action = pendingMenuAction.current;
+          pendingMenuAction.current = null;
+          action?.();
+        }}
+      >
+        <View className="pt-2">
+          <ListItem
+            label="신고하기"
+            leading={{ type: 'icon', icon: SirenIcon, color: semantic.object.bolder }}
+            trailing="chevronRight"
+            onPress={() => closeMenuAndRun(() => router.push({
+              pathname: '/me/exchange-report',
+              params: { memberId: validUserId, source: 'profile', postId },
+            }))}
+          />
+          {author.data && (
+            <ListItem
+              label={`${author.data.nickname}님 차단하기`}
+              leading={{ type: 'icon', icon: ProhibitIcon }}
+              feedback="destructive"
+              disabled={blocking}
+              onPress={() => closeMenuAndRun(() => confirmBlock(validUserId))}
+            />
+          )}
+        </View>
+        <View className="pb-2 pt-3">
+          <Button hierarchy="secondary" className="self-stretch" onPress={() => setMenuOpen(false)}>
+            닫기
+          </Button>
+        </View>
+      </BottomSheet>
     </View>
   );
 }

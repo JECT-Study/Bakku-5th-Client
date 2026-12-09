@@ -1,4 +1,9 @@
+import { useFonts } from 'expo-font';
 import { Text, View } from 'react-native';
+
+const previewFonts = {
+  'Pretendard-Bold': require('@/assets/fonts/Pretendard-Bold.otf'),
+};
 
 export default function PostPreviewText({
   title,
@@ -9,6 +14,8 @@ export default function PostPreviewText({
   opened: boolean | null;
   description: string | null;
 }) {
+  const [boldLoaded] = useFonts(previewFonts);
+
   return (
     <>
       <View className="gap-1.5 px-4 py-5">
@@ -21,14 +28,22 @@ export default function PostPreviewText({
         )}
         <Text
           accessibilityRole="header"
-          className="font-sans text-[20px] leading-[26px] tracking-[-0.2px] text-[#1A1B27]"
+          className="font-sans text-title-2 text-object-boldest"
+          style={{
+            includeFontPadding: false,
+            fontFamily: boldLoaded ? 'Pretendard-Bold' : 'Pretendard',
+            fontWeight: boldLoaded ? 'normal' : '700',
+          }}
         >
           {title}
         </Text>
       </View>
-      <View className="mx-4 h-px bg-[#00264E0D]" />
+      <View className="h-px bg-fill-subtlest" />
       {!!description && (
-        <Text className="px-4 py-5 font-sans text-[15px] leading-6 text-[#2E303D]">
+        <Text
+          className="px-4 py-5 font-sans text-body-md font-normal text-object-bold"
+          style={{ includeFontPadding: false }}
+        >
           {description}
         </Text>
       )}

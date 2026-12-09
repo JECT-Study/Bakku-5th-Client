@@ -60,6 +60,7 @@ export {
   type ListItemTrailing,
 } from './input/ListItem';
 export { Radio, RadioMark, type RadioHierarchy, type RadioSize } from './input/Radio';
+export { SelectionCard } from './input/SelectionCard';
 export { SearchField, type SearchFieldProps } from './input/SearchField';
 export {
   formatDistance,
@@ -98,6 +99,7 @@ export { Toast, type ToastLeading } from './message/Toast';
 
 // 지도 Map: 핀
 export { PLACE_PIN_ANCHOR, PlacePin } from './map/PlacePin';
+export { PlaceSummary } from './map/PlaceSummary';
 
 // 태그 Tag
 export { Tag, type TagHierarchy, type TagSize, type TagVariant } from './tag/Tag';
