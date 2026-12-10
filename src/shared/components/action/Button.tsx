@@ -168,7 +168,9 @@ export function Button({
         <>
           <View className={`flex-row items-center justify-center ${sizes.label}`}>
             {leadingIcon ? <Icon icon={leadingIcon} size={sizes.icon} color={content} /> : null}
-            <Text className={`font-sans ${labelWeight === 'bold' ? 'font-bold' : 'font-semibold'} ${sizes.text} ${text}`}>
+            <Text
+              className={`font-sans ${labelWeight === 'bold' ? 'font-bold' : 'font-semibold'} ${sizes.text} ${text}`}
+            >
               {children}
             </Text>
             {trailingIcon ? <Icon icon={trailingIcon} size={sizes.icon} color={content} /> : null}

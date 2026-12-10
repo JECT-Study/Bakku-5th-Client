@@ -84,7 +84,9 @@ export default function Terms() {
 
   const continueToProfile = () => {
     if (!canContinue) return;
-    const genderConsent = terms.some(({ key, id }) => key === 'GENDER' && agreedTermIds.includes(id));
+    const genderConsent = terms.some(
+      ({ key, id }) => key === 'GENDER' && agreedTermIds.includes(id),
+    );
     setAgreements(
       terms.flatMap(({ serverTerm, id }) =>
         serverTerm
@@ -186,10 +188,7 @@ export default function Terms() {
                         hierarchy="accent"
                         status={agreedTermIds.includes(term.id) ? 'checked' : 'unchecked'}
                       />
-                      <Text
-                        style={font}
-                        className="flex-1 text-label-lg text-object-bolder"
-                      >
+                      <Text style={font} className="flex-1 text-label-lg text-object-bolder">
                         <Text className={term.required ? 'text-violet-500' : 'text-gray-300'}>
                           ({term.required ? '필수' : '선택'})
                         </Text>

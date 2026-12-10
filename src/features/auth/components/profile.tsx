@@ -30,7 +30,6 @@ import { completeSignupFromDraft } from '../utils/completeSignupFromDraft';
 import { enterMainAfterAuth } from '../utils/enterMainAfterAuth';
 import { requestNotificationPermission } from '../utils/requestNotificationPermission';
 
-
 type ProfileProps = { onBack?: () => void };
 type NicknameCheck = { nickname: string } & (
   { status: 'available' } | { status: 'unavailable' | 'failed'; message: string }
@@ -236,8 +235,12 @@ export default function Profile({ onBack }: ProfileProps) {
           />
           <View className="mt-8">
             <View className="flex-row items-center gap-0.5">
-              <Text className="font-sans text-label-md font-semibold text-object-boldest">성별</Text>
-              <Text className="font-sans text-label-md font-normal text-object-assistive">(선택)</Text>
+              <Text className="font-sans text-label-md font-semibold text-object-boldest">
+                성별
+              </Text>
+              <Text className="font-sans text-label-md font-normal text-object-assistive">
+                (선택)
+              </Text>
             </View>
             <View className="mt-3 flex-row flex-wrap gap-2" accessibilityRole="radiogroup">
               {GENDER_OPTIONS.map((option) => {

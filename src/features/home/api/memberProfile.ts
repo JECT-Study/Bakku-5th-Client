@@ -12,7 +12,10 @@ type MemberProfile = {
 };
 
 export class MemberProfileUnavailableError extends Error {
-  constructor(message: string, readonly code?: string) {
+  constructor(
+    message: string,
+    readonly code?: string,
+  ) {
     super(message);
   }
 }
@@ -34,9 +37,7 @@ export async function getMemberProfile(userId: string, signal?: AbortSignal) {
     url: `/v1/members/${encodeURIComponent(userId)}`,
     signal,
   }).catch((error: unknown) => {
-    const code = isAxiosError<ApiResponse<unknown>>(error)
-      ? error.response?.data?.code
-      : undefined;
+    const code = isAxiosError<ApiResponse<unknown>>(error) ? error.response?.data?.code : undefined;
     const message = getUnavailableMessage(code);
     if (message) throw new MemberProfileUnavailableError(message, code);
     throw error;
