@@ -450,6 +450,8 @@ export default function PostDetail() {
             </View>
             <View style={{ marginTop: 24, height: 6, backgroundColor: '#F3F4F6' }} />
             <PostAuthorRow
+              userId={post.author.userId}
+              isMine
               nickname={authorName}
               completedCount={post.author.completedCount}
               onPress={openAuthorProfile}

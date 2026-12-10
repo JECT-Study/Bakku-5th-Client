@@ -1,8 +1,13 @@
+import { getMyInfo, type MannerTier } from '@/features/mypage/api/mypageApi';
+import { mypageKeys } from '@/features/mypage/api/queryKeys';
+import { useAuthStore } from '@/shared/api/useAuthStore';
 import { Badge, Icon, TextDivider } from '@/shared/components';
+import { useQuery } from '@tanstack/react-query';
 import { UserIcon } from 'phosphor-react-native/src/icons/User';
 import { Pressable, Text, View } from 'react-native';
 
 import type { PostDetailResponse } from '../api/postDetail';
+import { getMemberProfile } from '../api/memberProfile';
 import { formatExchangeTimeLeft } from '../utils/exchangeExpiry';
 import MapCanvas from './MapCanvas';
 import MapPreviewButton from './MapPreviewButton';
@@ -19,16 +24,40 @@ type Props = {
 
 const fieldText = 'font-sans text-label-md';
 const metadataText = 'font-sans text-body-xs font-normal text-object-alternative';
+const authorTierBadges = {
+  PRO_COLLECTOR: { label: '프로 컬렉터', hierarchy: 'accent' },
+  GOODS_HUNTER: { label: '굿즈 헌터', theme: 'blue' },
+  TRAINEE: { label: '교환 연습생', hierarchy: 'tertiary' },
+} as const satisfies Record<
+  MannerTier,
+  { label: string } & Pick<React.ComponentProps<typeof Badge>, 'hierarchy' | 'theme'>
+>;
 
 export function PostAuthorRow({
+  userId,
+  isMine = false,
   nickname,
   completedCount,
   onPress,
 }: {
+  userId: number;
+  isMine?: boolean;
   nickname: string;
   completedCount: number;
   onPress: () => void;
 }) {
+  const sessionId = useAuthStore((state) => state.sessionId);
+  const authorId = String(userId);
+  const author = useQuery({
+    queryKey: isMine ? [...mypageKeys.me, sessionId] : ['member-profile', authorId, sessionId],
+    queryFn: async ({ signal }) => {
+      const profile = isMine ? await getMyInfo() : await getMemberProfile(authorId, signal);
+      return profile;
+    },
+    retry: false,
+  });
+  const mannerTier = author.data?.mannerTier;
+  const tier = mannerTier ? authorTierBadges[mannerTier] : undefined;
   return (
     <Pressable
       accessibilityRole="button"
@@ -51,7 +80,19 @@ export function PostAuthorRow({
           교환완료 {completedCount}회
         </Text>
       </View>
+      {tier && <PostAuthorTierBadge tier={tier} />}
     </Pressable>
+  );
+}
+
+function PostAuthorTierBadge({ tier }: { tier: (typeof authorTierBadges)[MannerTier] }) {
+  const { label, ...appearance } = tier;
+  return (
+    <View className="shrink-0 self-center">
+      <Badge {...appearance} variant="alpha" size="lg">
+        {label}
+      </Badge>
+    </View>
   );
 }
 
@@ -193,6 +234,7 @@ export default function OtherPostDetails({
       </View>
       <View className="h-2.5 bg-[#F2F4F6]" />
       <PostAuthorRow
+        userId={post.author.userId}
         nickname={post.author.nickname}
         completedCount={post.author.completedCount}
         onPress={onAuthorPress}
