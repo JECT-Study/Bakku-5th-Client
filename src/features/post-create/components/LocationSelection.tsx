@@ -1,4 +1,7 @@
 import { Chip, Icon } from '@/shared/components';
+import { useAuthStore } from '@/shared/api/useAuthStore';
+import { getHomeHubs, type HomeHub } from '@/features/home/api/homeRegion';
+import { useQuery } from '@tanstack/react-query';
 import { XIcon } from 'phosphor-react-native/src/icons/X';
 import * as Location from 'expo-location';
 import { MagnifyingGlassIcon } from 'phosphor-react-native/src/icons/MagnifyingGlass';
@@ -21,14 +24,6 @@ import { getExchangeRegion } from '../utils/exchangeRegion';
 import MapCanvas, { type MapPoint } from '@/features/home/components/MapCanvas';
 import LocationSearch from './LocationSearch';
 
-const hubs = [
-  { label: '홍대', query: '서울 홍대입구역' },
-  { label: '용산', query: '서울 용산역' },
-  { label: '건대·성수', query: '서울 건대입구역' },
-  { label: '신도림', query: '서울 신도림역' },
-  { label: '국전', query: '서울 서초구 효령로 304' },
-];
-
 type LocationSelectionProps = {
   initialLocation: string;
   initialDetail: string;
@@ -47,6 +42,12 @@ export default function LocationSelection({
   onConfirm,
 }: LocationSelectionProps) {
   const insets = useSafeAreaInsets();
+  const sessionId = useAuthStore((state) => state.sessionId);
+  const hubs = useQuery({
+    queryKey: ['home-hubs', sessionId],
+    queryFn: ({ signal }) => getHomeHubs(signal),
+    staleTime: 5 * 60 * 1000,
+  });
   const [point, setPoint] = useState<MapPoint>(
     initialPoint ?? { latitude: 37.5665, longitude: 126.978 },
   );
@@ -148,8 +149,7 @@ export default function LocationSelection({
     setPoint(coordinate);
     setAddressPending(true);
   };
-  const search = async (text: string, hub = '') => {
-    if (!text.trim()) return;
+  const selectHub = async (hub: HomeHub) => {
     if (Platform.OS === 'web') {
       Alert.alert(
         '장소 검색',
@@ -162,15 +162,23 @@ export default function LocationSelection({
     setSearching(true);
     Keyboard.dismiss();
     try {
-      const [result] = await searchPlaces(text.trim());
+      const [result] = await searchPlaces(hub.code === 'GUKJEON' ? '국제전자센터' : hub.name);
       if (request !== searchRequest.current) return;
       if (!result) {
         Alert.alert('검색 결과가 없어요', '도로명 주소나 지하철역 이름으로 다시 검색해 주세요.');
         return;
       }
-      setSelectedHub(hub);
-      selectedPlace.current = result;
-      selectPoint({ latitude: result.latitude, longitude: result.longitude });
+      const coordinate = { latitude: hub.center.lat, longitude: hub.center.lng };
+      selectedPlace.current = { ...result, ...coordinate, name: hub.name };
+      setSelectedHub(hub.code);
+      setAddress({
+        primary: hub.name,
+        secondary: result.address,
+        regionName: result.regionName || getExchangeRegion(result.address),
+        ready: true,
+      });
+      setMoving(false);
+      setPoint(coordinate);
     } catch {
       if (request === searchRequest.current)
         Alert.alert('장소를 찾지 못했어요', '주소를 확인하고 다시 검색해 주세요.');
@@ -245,23 +253,29 @@ export default function LocationSelection({
           contentContainerStyle={{ gap: 8, paddingTop: 12 }}
           keyboardShouldPersistTaps="handled"
         >
-          {hubs.map((hub) => (
+          {hubs.isLoading && <ActivityIndicator size="small" />}
+          {hubs.isError && !hubs.data && (
+            <Chip size="sm" onPress={() => void hubs.refetch()}>
+              거점 다시 불러오기
+            </Chip>
+          )}
+          {hubs.data?.map((hub) => (
             <Chip
-              key={hub.label}
+              key={hub.code}
               size="sm"
-              hierarchy={selectedHub === hub.label ? 'primary' : 'secondary'}
-              variant={selectedHub === hub.label ? 'solid' : 'outlined'}
+              hierarchy={selectedHub === hub.code ? 'primary' : 'secondary'}
+              variant={selectedHub === hub.code ? 'solid' : 'outlined'}
               disabled={searching}
               onPress={() => {
-                void search(hub.query, hub.label);
+                void selectHub(hub);
               }}
               className="!h-[38px] !px-3.5"
               style={{
-                backgroundColor: selectedHub === hub.label ? '#364153' : '#FFFFFF',
+                backgroundColor: selectedHub === hub.code ? '#364153' : '#FFFFFF',
                 borderColor: '#D1D5DC',
               }}
             >
-              {hub.label}
+              {hub.name}
             </Chip>
           ))}
         </ScrollView>
@@ -272,6 +286,7 @@ export default function LocationSelection({
           centerSelection
           onSelect={selectPoint}
           onCameraMove={() => {
+            setSelectedHub('');
             setShowMapHint(false);
             userSelected.current = true;
             setMoving(true);

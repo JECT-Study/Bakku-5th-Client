@@ -1,6 +1,6 @@
 import { useAuthStore } from '@/shared/api/useAuthStore';
 import { BottomSheet, Chip, EmptyState, Fab, ListItem, TopNavigation } from '@/shared/components';
-import { useInfiniteQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { AxiosError, isAxiosError } from 'axios';
 import { router, useFocusEffect } from 'expo-router';
 import type { IconProps } from 'phosphor-react-native';
@@ -18,12 +18,12 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getHomePosts, homePostsKey } from '../api/homePosts';
+import { getHomeHubs, readHomeRegion, saveHomeRegion } from '../api/homeRegion';
 import ExchangePostCard from './ExchangePostCard';
 import HomeHeader, { type ExchangeMode } from './HomeHeader';
 import HomePostMenu from './HomePostMenu';
 
 const font = { fontFamily: 'Pretendard', includeFontPadding: false };
-const locations = ['전체', '홍대', '용산', '성수', '신도림', '국제전자센터'];
 const regionSheetMinimumBottomInset = 34;
 const regionSheetHeaderHeight = 66;
 const categories = new Map<string, 'CHARACTER' | 'IDOL' | 'SPORTS' | 'ETC'>([
@@ -63,7 +63,12 @@ export default function Home({ searchVisible = false }: { searchVisible?: boolea
     writeButtonScreenBottom - bottomTabBarHeight - insets.bottom,
   );
   const [category, setCategory] = useState('전체');
-  const [location, setLocation] = useState('전체');
+  const [location, setLocation] = useState(readHomeRegion);
+  const selectRegion = (region: string) => {
+    setLocation(region);
+    setRegionSheetVisible(false);
+    saveHomeRegion(region);
+  };
   const [regionSheetVisible, setRegionSheetVisible] = useState(false);
   const { height: windowHeight } = useWindowDimensions();
   const [now, setNow] = useState(Date.now);
@@ -81,6 +86,15 @@ export default function Home({ searchVisible = false }: { searchVisible?: boolea
   const filterScrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const accessToken = useAuthStore((state) => state.accessToken);
   const sessionId = useAuthStore((state) => state.sessionId);
+  const hubs = useQuery({
+    queryKey: ['home-hubs', sessionId],
+    queryFn: ({ signal }) => getHomeHubs(signal),
+    enabled: !searchVisible && Boolean(accessToken),
+    staleTime: 5 * 60 * 1000,
+  });
+  // Earlier versions saved the display name. New selections save the server code.
+  const selectedHub = hubs.data?.find((hub) => hub.code === location || hub.name === location);
+  const locationLabel = selectedHub?.name ?? '전체';
   const [menu, setMenu] = useState<{ id: number; sessionId: number } | null>(null);
   const keyword = searchVisible ? query.replace(/\s/g, '').replace(/^#+/, '').toLowerCase() : '';
   const isSearching = searchVisible && Boolean(query.trim());
@@ -97,9 +111,11 @@ export default function Home({ searchVisible = false }: { searchVisible?: boolea
     category: categories.get(searchVisible ? searchFilter : category),
     nowExchange: searchVisible || mode === null ? undefined : mode === '지금 교환',
     keyword: isSearching ? keyword : undefined,
+    hub: searchVisible ? undefined : selectedHub?.code,
   };
   const canFetch =
     Boolean(accessToken) &&
+    (searchVisible || location === '전체' || Boolean(hubs.data)) &&
     (!searchVisible || isSearching) &&
     !invalidKeyword &&
     !waitingForKeyword;
@@ -125,7 +141,6 @@ export default function Home({ searchVisible = false }: { searchVisible?: boolea
   const visiblePosts = [...uniquePosts.values()].filter(
     (post) =>
       !invalidKeyword &&
-      (isSearching || location === '전체' || post.regionName.includes(location)) &&
       (searchFilter !== '지금 교환' || post.nowExchange) &&
       (searchFilter !== '일반 교환' || !post.nowExchange),
   );
@@ -191,7 +206,7 @@ export default function Home({ searchVisible = false }: { searchVisible?: boolea
           onPress: resetAndScrollFilters,
         },
       };
-    } else if (location === '전체') {
+    } else if (!selectedHub) {
       homeEmptyContent = {
         title: '아직 등록된 게시글이 없어요.',
         description: '게시글을 작성해 교환할 사람을 찾아보세요.',
@@ -201,7 +216,7 @@ export default function Home({ searchVisible = false }: { searchVisible?: boolea
       homeEmptyContent = {
         title: '이 지역에 등록된 게시글이 없어요.',
         description: '다른 지역에서 교환할 사람을 찾아보세요.',
-        action: { label: '모든 지역에서 보기', onPress: () => setLocation('전체') },
+        action: { label: '모든 지역에서 보기', onPress: () => selectRegion('전체') },
       };
     }
   }
@@ -233,7 +248,7 @@ export default function Home({ searchVisible = false }: { searchVisible?: boolea
       ) : (
         <HomeHeader
           filterScrollRef={filterScrollRef}
-          location={location}
+          location={locationLabel}
           category={category}
           categories={categoryLabels}
           mode={mode}
@@ -337,7 +352,11 @@ export default function Home({ searchVisible = false }: { searchVisible?: boolea
                 <Text style={font} className="py-12 text-center text-[14px] text-[#737380]">
                   검색어를 2~30자로 입력해 주세요. 공백과 앞의 #은 제외돼요.
                 </Text>
-              ) : waitingForKeyword || posts.isLoading ? (
+              ) : !searchVisible && location !== '전체' && !hubs.data && hubs.isError ? (
+                <ListItem label="거점 목록 다시 불러오기" onPress={() => void hubs.refetch()} />
+              ) : waitingForKeyword ||
+                posts.isLoading ||
+                (!searchVisible && location !== '전체' && hubs.isLoading) ? (
                 <ActivityIndicator className="py-12" />
               ) : showHomeEmpty ? (
                 <EmptyState className="!px-0" icon={EmptyFeedIcon} {...homeEmptyContent!} />
@@ -408,15 +427,21 @@ export default function Home({ searchVisible = false }: { searchVisible?: boolea
             contentContainerStyle={{ paddingBottom: 8 }}
             alwaysBounceVertical={false}
           >
-            {locations.map((item) => (
+            <ListItem
+              label="모든 지역"
+              leading={{ type: 'radio', checked: !selectedHub }}
+              onPress={() => selectRegion('전체')}
+            />
+            {hubs.isLoading && <ActivityIndicator className="py-4" />}
+            {hubs.isError && !hubs.data && (
+              <ListItem label="거점 목록 다시 불러오기" onPress={() => void hubs.refetch()} />
+            )}
+            {hubs.data?.map((hub) => (
               <ListItem
-                key={item}
-                label={item === '전체' ? '모든 지역' : item}
-                leading={{ type: 'radio', checked: item === location }}
-                onPress={() => {
-                  setLocation(item);
-                  setRegionSheetVisible(false);
-                }}
+                key={hub.code}
+                label={hub.name}
+                leading={{ type: 'radio', checked: hub.code === selectedHub?.code }}
+                onPress={() => selectRegion(hub.code)}
               />
             ))}
           </ScrollView>
