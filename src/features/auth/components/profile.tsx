@@ -248,57 +248,42 @@ export default function Profile({ onBack }: ProfileProps) {
             returnKeyType="done"
             error={showBirthDateError ? (birthDateError ?? true) : undefined}
           />
-          <View className="mt-8">
-            <View className="flex-row items-center gap-0.5">
-              <Text className="font-sans text-label-md font-semibold text-object-boldest">
-                성별
-              </Text>
-              <Text className="font-sans text-label-md font-normal text-object-assistive">
-                (선택)
-              </Text>
-            </View>
-            <View className="mt-3 flex-row flex-wrap gap-2" accessibilityRole="radiogroup">
-              {GENDER_OPTIONS.map((option) => {
-                if (!genderConsent) {
+          {genderConsent && (
+            <View className="mt-8">
+              <View className="flex-row items-center gap-0.5">
+                <Text className="font-sans text-label-md font-semibold text-object-boldest">
+                  성별
+                </Text>
+                <Text className="font-sans text-label-md font-normal text-object-assistive">
+                  (선택)
+                </Text>
+              </View>
+              <View className="mt-3 flex-row flex-wrap gap-2" accessibilityRole="radiogroup">
+                {GENDER_OPTIONS.map((option) => {
+                  const selected = profile.gender === option.value;
                   return (
-                    <View
+                    <Chip
                       key={option.value ?? 'none'}
-                      accessible
+                      hierarchy="primary"
+                      variant={selected ? 'solid' : 'outlined'}
+                      size="md"
+                      className={selected ? 'min-w-[53px]' : 'min-w-[53px] !px-[13px]'}
+                      disabled={isSubmitting}
                       accessibilityRole="radio"
                       accessibilityLabel={option.label}
-                      accessibilityState={{ checked: false, disabled: true }}
-                      className="h-9 w-[53px] items-center justify-center rounded-full bg-fill-subtlest"
+                      accessibilityState={{ checked: selected, disabled: isSubmitting }}
+                      onPress={() =>
+                        setProfile({ ...profile, gender: selected ? undefined : option.value })
+                      }
+                      hitSlop={{ top: 5, bottom: 5 }}
                     >
-                      <Text className="text-center font-sans text-label-md text-object-subtler">
-                        {option.label}
-                      </Text>
-                    </View>
+                      {option.label}
+                    </Chip>
                   );
-                }
-
-                const selected = profile.gender === option.value;
-                return (
-                  <Chip
-                    key={option.value ?? 'none'}
-                    hierarchy="primary"
-                    variant={selected ? 'solid' : 'outlined'}
-                    size="md"
-                    className={selected ? 'min-w-[53px]' : 'min-w-[53px] !px-[13px]'}
-                    disabled={isSubmitting}
-                    accessibilityRole="radio"
-                    accessibilityLabel={option.label}
-                    accessibilityState={{ checked: selected, disabled: isSubmitting }}
-                    onPress={() =>
-                      setProfile({ ...profile, gender: selected ? undefined : option.value })
-                    }
-                    hitSlop={{ top: 5, bottom: 5 }}
-                  >
-                    {option.label}
-                  </Chip>
-                );
-              })}
+                })}
+              </View>
             </View>
-          </View>
+          )}
         </View>
       </ScrollView>
       <View className="shrink-0 bg-white px-4 pt-2.5" style={{ paddingBottom: insets.bottom + 10 }}>
