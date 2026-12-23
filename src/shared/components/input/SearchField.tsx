@@ -53,7 +53,8 @@ export function SearchField({
         returnKeyType="search"
         textAlignVertical="center"
         placeholderTextColor={disabled ? object.subtler : object.assistive}
-        className={`flex-1 p-0 font-sans text-body-lg font-normal ${disabled ? 'text-object-subtler' : 'text-object-bolder'}`}
+        // iOS 한 줄 입력은 TextField와 같이 줄 높이 대신 입력칸 높이를 고정한다.
+        className={`h-[26px] flex-1 p-0 font-sans text-[16px] font-normal tracking-[0.02px] ${disabled ? 'text-object-subtler' : 'text-object-bolder'}`}
         onChangeText={onChangeText}
         {...inputProps}
       />
