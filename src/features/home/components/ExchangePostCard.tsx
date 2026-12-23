@@ -22,12 +22,13 @@ export default function ExchangePostCard({
   accessToken: string | null | undefined;
 }) {
   const age = timeAgo(post.createdAt, now);
+  const region = post.regionName.trim().split(/\s+/).slice(-2).join(' ');
   const remainingMs = Date.parse(post.nowExchangeEndsAt ?? '') - now;
   const isNowExchange = post.nowExchange && (!Number.isFinite(remainingMs) || remainingMs > 0);
   const expiringSoon = isNowExchange && remainingMs <= exchangeExpiryWarningMs;
   const accessibilityLabel = [
     `${post.title} 상세 보기`,
-    post.regionName,
+    region,
     age,
     expiringSoon ? '곧 만료' : null,
     isNowExchange ? '지금교환' : null,
@@ -65,11 +66,11 @@ export default function ExchangePostCard({
                   numberOfLines={1}
                   className="shrink font-sans text-label-sm text-object-alternative"
                 >
-                  {post.regionName}
+                  {region}
                 </Text>
                 {age !== null && (
                   <>
-                    {post.regionName ? <TextDivider /> : null}
+                    {region ? <TextDivider /> : null}
                     <Text className="font-sans text-label-sm text-object-alternative">{age}</Text>
                   </>
                 )}
