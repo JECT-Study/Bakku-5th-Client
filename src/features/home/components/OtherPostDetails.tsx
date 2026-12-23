@@ -173,7 +173,9 @@ export default function OtherPostDetails({
           {post.title}
         </Text>
         <View className="flex-row flex-wrap items-center gap-1.5">
-          <Text className={metadataText}>{place.name}</Text>
+          <Text className={metadataText}>
+            {place.regionName.trim().split(/\s+/).slice(-2).join(' ')}
+          </Text>
           {age && (
             <>
               <TextDivider />

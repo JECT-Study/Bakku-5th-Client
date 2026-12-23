@@ -360,7 +360,7 @@ export default function PostDetail() {
                 className="mt-2 font-sans text-body-xs font-normal text-object-alternative"
                 style={{ includeFontPadding: false }}
               >
-                {post.location}
+                {post.place.regionName.trim().split(/\s+/).slice(-2).join(' ')}
                 {age ? ` · ${age}` : ''}
               </Text>
               <View
