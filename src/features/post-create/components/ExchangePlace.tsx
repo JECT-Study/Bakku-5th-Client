@@ -22,6 +22,7 @@ import ExchangePlacePreview from './ExchangePlacePreview';
 import LocationSearch from './LocationSearch';
 
 import { getExchangeRegion } from '../utils/exchangeRegion';
+import { useKeyboardGapForLastField } from '@/shared/hooks/useKeyboardGapForLastField';
 import { useValidationScroll } from '../utils/useValidationScroll';
 import ExchangeProgress, { type ExchangeProgressValue } from './ExchangeProgress';
 
@@ -54,6 +55,7 @@ export default function ExchangePlace(props: ExchangePlaceProps) {
   const [detailTouched, setDetailTouched] = useState(false);
   const detailRef = useRef<ComponentRef<typeof TextInput>>(null);
   const { scrollRef, fieldLayout, focusError } = useValidationScroll<'location' | 'detail'>();
+  const detailKeyboard = useKeyboardGapForLastField(scrollRef);
   const locationError =
     props.location.trim() && props.regionName && props.point
       ? undefined
@@ -109,7 +111,8 @@ export default function ExchangePlace(props: ExchangePlaceProps) {
         className="flex-1"
         keyboardShouldPersistTaps="handled"
         contentInsetAdjustmentBehavior="never"
-        contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 32 }}
+        contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: detailKeyboard.paddingBottom }}
+        {...detailKeyboard.scrollProps}
       >
         <ExchangeProgress {...props.progress} />
         <Text
@@ -163,7 +166,13 @@ export default function ExchangePlace(props: ExchangePlaceProps) {
             <Text className="font-sans text-label-md text-theme-red-bold">{showLocationError}</Text>
           )}
         </View>
-        <View onLayout={fieldLayout('detail')} className="mt-8">
+        <View
+          className="mt-8"
+          onLayout={(event) => {
+            fieldLayout('detail')(event);
+            detailKeyboard.onFieldLayout(event);
+          }}
+        >
           <TextField
             inputRef={detailRef}
             label="상세 주소"
@@ -173,13 +182,23 @@ export default function ExchangePlace(props: ExchangePlaceProps) {
             value={props.detail}
             onChangeText={props.onDetailChange}
             disabled={props.submitting}
-            onBlur={() => setDetailTouched(true)}
+            onFocus={detailKeyboard.focusProps.onFocus}
+            onBlur={() => {
+              detailKeyboard.focusProps.onBlur();
+              setDetailTouched(true);
+            }}
             error={submitted || detailTouched ? detailError : undefined}
             maxLength={30}
           />
         </View>
       </ScrollView>
-      <View className="shrink-0 bg-white px-4 pt-3" style={{ paddingBottom: 8 + insets.bottom }}>
+      <View
+        className="shrink-0 bg-white px-4 pt-3"
+        style={{
+          paddingBottom: 8 + insets.bottom,
+          display: detailKeyboard.active ? 'none' : 'flex',
+        }}
+      >
         {props.toast && (
           <View pointerEvents="none" className="-mx-2 mb-2">
             <Toast title={props.toast} className="min-h-11 !bg-[#2E303D]" />
