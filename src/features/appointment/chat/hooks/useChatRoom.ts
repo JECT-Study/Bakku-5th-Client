@@ -215,6 +215,10 @@ export function useChatRoom(roomId: string, { onPartnerCancel }: ChatRoomOptions
           (room) =>
             room && { ...room, status, inputDisabledReason, leaveImpact, notificationEnabled },
         );
+        // 이벤트에는 이용 제한 해제 날짜가 없어서 방 정보를 다시 읽는다
+        if (inputDisabledReason === 'MEMBER_RESTRICTED') {
+          queryClient.invalidateQueries({ queryKey: chatKeys.room(chatRoomId) });
+        }
         return;
       }
       case 'COUNTERPART_STATUS_CHANGED':

@@ -42,6 +42,9 @@ const LIST_STATUS: Partial<Record<ExchangeStatus, StatusBadgeStyle>> = {
   completed: { label: '교환완료', hierarchy: 'tertiary', variant: 'outlined' },
 };
 
+/** 채팅 목록에 배지가 있는 상태인지 */
+export const hasChatListStatus = (status: ExchangeStatus) => !!LIST_STATUS[status];
+
 /** 채팅방 상단 교환글 상태 */
 export function ExchangeStatusBadge({ status }: { status: ExchangeStatus }) {
   const { label, hierarchy, variant, muted } = ROOM_STATUS[status];

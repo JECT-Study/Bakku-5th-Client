@@ -1,5 +1,5 @@
 import { Image } from 'expo-image';
-import { BellSlashIcon } from 'phosphor-react-native/src/icons/BellSlash';
+import { BellSimpleSlashIcon } from 'phosphor-react-native/src/icons/BellSimpleSlash';
 import { Pressable, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
@@ -9,7 +9,7 @@ import { Icon } from '@/shared/components';
 import { useImageSource } from '../hooks/useImageSource';
 import type { ChatRoomSummary } from '../types';
 import { formatListTime } from '../utils/formatTime';
-import { ChatListStatusBadge } from './StatusBadges';
+import { ChatListStatusBadge, hasChatListStatus } from './StatusBadges';
 
 // BDS 채팅 리스트 Chat List (state=reserved · completed · default)
 // [썸네일 56] 12 [닉네임 label/lg bold · 상태 배지 · 알림 끔 16 (사이 4) / 채팅 내용 label/md] [시간 label/sm · 안 읽은 수]
@@ -74,12 +74,14 @@ export function ChatListItem({ room, onPress }: ChatListItemProps) {
           >
             {room.nickname}
           </Text>
-          {/* BDS Badge 는 self-start 라서 감싸서 세로 가운데에 둔다 */}
-          <View>
-            <ChatListStatusBadge status={room.status} />
-          </View>
+          {/* BDS Badge 는 self-start 라서 감싸서 세로 가운데에 둔다. 배지가 없으면 칸도 비우지 않는다 */}
+          {hasChatListStatus(room.status) ? (
+            <View>
+              <ChatListStatusBadge status={room.status} />
+            </View>
+          ) : null}
           {room.muted ? (
-            <Icon icon={BellSlashIcon} size="md" color={semantic.object.subtle} />
+            <Icon icon={BellSimpleSlashIcon} size="md" color={semantic.object.subtle} />
           ) : null}
         </View>
         <Text

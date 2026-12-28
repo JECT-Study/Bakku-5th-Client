@@ -33,14 +33,22 @@ const INPUT_DISABLED_MESSAGE: Record<InputDisabledReason, string> = {
   BLOCKED: '대화할 수 없는 상대에요',
   COUNTERPART_WITHDRAWN: '탈퇴한 사용자와는 대화할 수 없어요',
   COUNTERPART_RESTRICTED: '지금은 대화할 수 없는 상태에요',
-  // TODO: Figma E5-5 는 'N월 N일까지' 를 함께 보여준다. CH-2 에는 해제 날짜가 없어 MB-2 restrictedUntil 이 오면 붙인다
   MEMBER_RESTRICTED: '이용이 제한되었어요',
 };
 
 const READ_ONLY_MESSAGE = '대화할 수 없는 채팅방이에요';
 
 /** 입력창 대신 보여줄 안내. 앱이 모르는 이유가 와도 입력은 막는다 */
-function toInputDisabledMessage({ inputDisabledReason, status }: ChatRoomResponse) {
+function toInputDisabledMessage({
+  inputDisabledReason,
+  status,
+  restrictedUntil,
+}: ChatRoomResponse) {
+  // E5-5 내 이용 제한: 해제 날짜를 함께 보여준다
+  if (inputDisabledReason === 'MEMBER_RESTRICTED' && restrictedUntil) {
+    const until = new Date(restrictedUntil);
+    return `${until.getMonth() + 1}월 ${until.getDate()}일까지 이용이 제한되었어요`;
+  }
   if (inputDisabledReason) {
     return INPUT_DISABLED_MESSAGE[inputDisabledReason] ?? READ_ONLY_MESSAGE;
   }
@@ -224,6 +232,10 @@ export function toChatRoomDetail({
   const partnerId = room.counterpart.userId;
   const senderOf = (userId: number): Sender => (userId === partnerId ? 'other' : 'me');
   const requestItems = exchange?.offeredItems.map(toOfferedItem) ?? [];
+  // 차단 관계면 서버가 상대 글을 없는 글(POST_001)로 준다. 삭제된 글처럼 상단 카드를 누를 수 없게 한다
+  const postHidden =
+    exchange?.post.status === 'DELETED' ||
+    (room.inputDisabledReason === 'BLOCKED' && exchange?.owner.userId === partnerId);
 
   // 오래된 것부터. 같은 약속의 제안 카드가 있으면 확정 카드는 따로 그리지 않는다 (제안 카드가 '약속 확정' 으로 바뀐다)
   const ordered = [...messages].sort((a, b) => a.messageId - b.messageId);
@@ -336,11 +348,12 @@ export function toChatRoomDetail({
   return {
     id: String(room.chatRoomId),
     partner: {
+      userId: partnerId,
       nickname: room.counterpart.nickname,
       exchangeCount: room.counterpart.completedCount,
     },
     post: {
-      id: exchange && exchange.post.status !== 'DELETED' ? exchange.post.id : undefined,
+      id: postHidden ? undefined : exchange?.post.id,
       // E-2-9 설명: 글이 삭제되면 상단 카드에 "삭제된 게시글이에요"
       title:
         exchange?.post.status === 'DELETED' ? '삭제된 게시글이에요' : (exchange?.post.title ?? ''),

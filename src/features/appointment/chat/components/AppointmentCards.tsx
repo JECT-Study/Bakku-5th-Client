@@ -167,9 +167,23 @@ export function ProposalCard({
  * E-5-4: 확정 약속이 있을 때 채팅방 위에 고정되는 한 줄 요약 (BDS Field/Control, accent 바탕 · 테두리 r8).
  * 날짜 시간, 장소 순서. 교환이 끝나면 확정 약속이 없어져 사라진다
  */
-export function AppointmentBanner({ appointment }: { appointment: Appointment }) {
+export function AppointmentBanner({
+  appointment,
+  onPress,
+}: {
+  appointment: Appointment;
+  /** 누르면 약속 상세(E-1) */
+  onPress: () => void;
+}) {
   return (
-    <View className="mx-4 mt-2 flex-row items-center gap-2 rounded-8 border border-accent-subtle bg-accent-subtlest px-3.5 py-3">
+    <Pressable
+      accessibilityRole="button"
+      accessibilityHint="약속 상세를 열어요"
+      onPress={onPress}
+      // 높이 44: 안쪽 14·12 에 테두리 1 포함
+      className="mx-4 mt-2 flex-row items-center gap-2 rounded-8 border border-accent-subtle bg-accent-subtlest px-[13px] py-[11px]"
+      style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}
+    >
       <Icon icon={CalendarCheckIcon} size="lg" weight="fill" color={semantic.accent.bolder} />
       <Text
         numberOfLines={1}
@@ -177,6 +191,6 @@ export function AppointmentBanner({ appointment }: { appointment: Appointment })
       >
         {`${formatShortDate(appointment.meetAt)} ${formatClock(appointment.meetAt)}, ${appointment.place}`}
       </Text>
-    </View>
+    </Pressable>
   );
 }

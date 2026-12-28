@@ -58,6 +58,8 @@ type ScreenProps = CommonProps & {
   type: 'screen';
   title?: string;
   description?: string;
+  /** 가운데 제목을 눌렀을 때 동작 */
+  onTitlePress?: () => void;
   onBack?: () => void;
   /** 왼쪽 버튼 모양. 아래에서 올라오는 화면은 'close'(X) */
   backType?: 'back' | 'close';
@@ -67,8 +69,6 @@ type ScreenProps = CommonProps & {
   onTrailingPress?: () => void;
   /** 오른쪽 아이콘 버튼 (trailingLabel 이 없을 때) */
   actions?: TopNavigationAction[];
-  /** 제목 크기. sm 은 1차 와이어프레임 채팅방 헤더(제목 14 SemiBold · 설명 11 Regular) */
-  titleSize?: 'md' | 'sm';
 };
 
 type SearchProps = CommonProps & {
@@ -117,8 +117,6 @@ function Tabs({ items, selectedKey, onSelect }: TabsProps) {
             hierarchy={selected ? 'primary' : 'secondary'}
             size="lg"
             trailingIconVisible={tab.trailingIconVisible}
-            // 1차 와이어프레임 칩 색: 선택 gray-700 · 미선택 gray-50
-            className={selected ? '!bg-gray-700' : '!bg-gray-50'}
             onPress={() => onSelect(tab.key)}
           >
             {tab.label}
@@ -208,38 +206,42 @@ function SearchBar({ onBack, backType, onClose, search }: SearchProps) {
 function ScreenBar({
   title,
   description,
+  onTitlePress,
   onBack,
   backType = 'back',
   backIconColor,
   trailingLabel,
   onTrailingPress,
   actions = [],
-  titleSize = 'md',
 }: ScreenProps) {
-  const small = titleSize === 'sm';
   return (
     <View className="h-14 flex-row items-center justify-between p-1.5">
       {title ? (
-        <View
+        <Pressable
+          // 누를 수 없는 제목은 버튼으로 읽히지 않게 한다
+          accessible={!!onTitlePress}
+          accessibilityRole={onTitlePress ? 'link' : undefined}
+          disabled={!onTitlePress}
+          onPress={onTitlePress}
           className="absolute inset-x-[50px] inset-y-0 items-center justify-center"
-          style={{ pointerEvents: 'none' }}
+          style={{ pointerEvents: onTitlePress ? 'auto' : 'none' }}
         >
           <Text
             numberOfLines={1}
             accessibilityRole="header"
-            className={`font-sans font-semibold ${small ? 'text-label-md text-object-boldest' : 'text-label-lg text-object-bolder'}`}
+            className="font-sans text-label-lg font-semibold text-object-bolder"
           >
             {title}
           </Text>
           {description ? (
             <Text
               numberOfLines={1}
-              className={`font-sans font-normal text-object-alternative ${small ? 'text-label-xs' : 'text-body-2xs'}`}
+              className="font-sans text-body-2xs font-normal text-object-alternative"
             >
               {description}
             </Text>
           ) : null}
-        </View>
+        </Pressable>
       ) : null}
       {onBack ? <BackButton onBack={onBack} backType={backType} color={backIconColor} /> : <View />}
       {trailingLabel ? (
