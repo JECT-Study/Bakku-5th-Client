@@ -322,7 +322,7 @@ function buildMessages(room: ChatRoomSummary): ChatMessage[] {
   ];
 }
 
-export function getMockChatRoomBase(id: string): ChatRoomDetail | undefined {
+export function getMockChatRoom(id: string): ChatRoomDetail | undefined {
   const room = MOCK_CHAT_ROOMS.find((candidate) => candidate.id === id);
   if (!room) return undefined;
 
@@ -340,40 +340,5 @@ export function getMockChatRoomBase(id: string): ChatRoomDetail | undefined {
     appointment:
       room.id === '4' ? SATURDAY_3PM : COMPLETION_ROOMS.includes(room.id) ? YESTERDAY_3PM : null,
     partnerCompleted: room.id === '9',
-  };
-}
-
-// 임시: E-5 화면 확인용. 커밋하지 않는다
-const E5: Record<string, [string, string | null]> = {
-  '1': ['E5-1 상대방 나감', '상대방이 대화방을 나갔어요'],
-  '2': ['E5-2 차단됨', '대화할 수 없는 상대에요'],
-  '3': ['E5-3 상대방 탈퇴', '탈퇴한 사용자와는 대화할 수 없어요'],
-  '4': ['E5-4 상대방 이용 제한', '지금은 대화할 수 없는 상태에요'],
-  '5': ['E5-5 내 이용 제한', '11월 27일까지 이용이 제한되었어요'],
-  '6': ['E5-6 전송 실패', null],
-};
-const E5_TEXT = '치이카와 피규어랑 꼭 바꾸고 싶어요!';
-const e5Rooms = Object.keys(E5).map((id) => ({
-  ...MOCK_CHAT_ROOMS.find((room) => room.id === id)!,
-  id: `e5-${id}`, nickname: E5[id][0], lastMessage: E5_TEXT, unreadCount: 0, muted: false, status: 'available' as const,
-}));
-MOCK_CHAT_ROOMS.splice(0, MOCK_CHAT_ROOMS.length, ...e5Rooms);
-export function getMockChatRoom(id: string): ChatRoomDetail | undefined {
-  const room = getMockChatRoomBase(id);
-  const no = id.slice(3);
-  if (!room) return room;
-  const sentAt = '2026-10-29T19:32:00+09:00';
-  const text = (key: string, sender: 'me' | 'other', extra = {}) =>
-    ({ id: key, type: 'text' as const, sender, sentAt, text: E5_TEXT, ...extra });
-  const messages: ChatMessage[] = [
-    { id: 'a', type: 'request', sender: 'other', sentAt, items: [{ ...REQUEST_ITEMS[0], name: '하치와레 아크릴 키링', condition: 'sealed', hasOfferDetails: true }] },
-    text('b', 'other'),
-    ...(no === '6'
-      ? [text('c', 'me', { outbox: { id: 'x', failed: true, showActions: true } })]
-      : [text('c', 'me'), text('d', 'other')]),
-  ];
-  return {
-    ...room, appointment: null, post: { ...room.post, status: 'available' }, messages,
-    remote: { chatRoomId: 0, exchangeId: 0, notificationEnabled: true, leaveImpact: 'NONE', appointmentButton: 'NONE', inputDisabledMessage: E5[no][1] },
   };
 }
