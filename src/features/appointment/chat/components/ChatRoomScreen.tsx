@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
@@ -34,6 +35,9 @@ import {
   NotMetReasonSheet,
   useConfirmExchange,
 } from '@/features/completion/review';
+import { getMemberProfile } from '@/features/home/api/memberProfile';
+import { MANNER_TIERS } from '@/features/mypage/utils/mannerTier';
+import { useAuthStore } from '@/shared/api/useAuthStore';
 import { EmptyState, Icon, Modal, Toast, TopNavigation } from '@/shared/components';
 import { runAsync } from '@/shared/utils/runAsync';
 
@@ -211,6 +215,25 @@ function PostSummary({ post }: { post: ChatRoomDetail['post'] }) {
   );
 }
 
+/** E-2 약속을 잡은 적 없는 방의 안내 띠: 높이 54 · surface/deeper · 안쪽 16 · X 20 */
+function AppointmentTip({ onClose }: { onClose: () => void }) {
+  return (
+    <View className="flex-row items-center gap-2 bg-surface-deeper p-4">
+      <Text className="flex-1 font-sans text-label-lg font-medium text-object-boldest">
+        입력창의 +버튼을 눌러 <Text className="font-semibold">교환 약속</Text>을 잡아보세요!
+      </Text>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="안내 닫기"
+        hitSlop={12}
+        onPress={onClose}
+      >
+        <Icon icon={XIcon} size="lg" color={semantic.object.subtler} />
+      </Pressable>
+    </View>
+  );
+}
+
 type ChatRoomScreenProps = {
   roomId: string;
   /** 신고를 마치고 돌아왔을 때. 신고할 때마다 값이 바뀐다 */
@@ -229,9 +252,22 @@ export function ChatRoomScreen({ roomId, reportCompleted }: ChatRoomScreenProps)
     onPartnerCancel: () => setToast({ title: '상대방이 약속을 취소했어요' }),
   });
   const { room } = chat;
+  // 상대의 매너 이름은 CH-2 에 없어서 게시자 프로필과 같은 값을 읽는다
+  const partnerId = room?.partner.userId ? String(room.partner.userId) : '';
+  const sessionId = useAuthStore((state) => state.sessionId);
+  const partnerProfile = useQuery({
+    queryKey: ['member-profile', partnerId, sessionId],
+    queryFn: ({ signal }) => getMemberProfile(partnerId, signal),
+    // 차단 관계면 서버가 프로필을 막는다(MEMBER_203). 차단 전에 읽어 둔 매너 이름은 그대로 보인다 (E5-2)
+    enabled: !!partnerId && !chat.blocked,
+    retry: false,
+  });
+  const partnerTier = partnerProfile.data?.mannerTier;
   const confirmExchange = useConfirmExchange();
 
   const [menuOpen, setMenuOpen] = useState(false);
+  /** 안내 띠를 닫았는지. 닫은 기록을 남길 범위(이 방만 · 모든 방)가 정해지면 저장한다 */
+  const [tipClosed, setTipClosed] = useState(false);
   /** 상단 ⋮ 메뉴 (알림 · 나가기) */
   const [roomMenuOpen, setRoomMenuOpen] = useState(false);
   const [leaveOpen, setLeaveOpen] = useState(false);
@@ -483,6 +519,12 @@ export function ChatRoomScreen({ roomId, reportCompleted }: ChatRoomScreenProps)
 
   const notificationEnabled = room.remote?.notificationEnabled ?? true;
   const inputDisabledMessage = room.remote?.inputDisabledMessage;
+  /** 약속을 잡을 수 있는데 아직 제안한 적이 없는 방에서만 안내한다 */
+  const showTip =
+    !tipClosed &&
+    !inputDisabledMessage &&
+    appointmentButtonOf(room) === 'PROPOSE' &&
+    !room.messages.some((message) => message.type === 'proposal');
   const leaveModal = LEAVE_MODAL[room.remote?.leaveImpact ?? 'NONE'];
 
   const selectMenu = (key: string) => {
@@ -509,9 +551,13 @@ export function ChatRoomScreen({ roomId, reportCompleted }: ChatRoomScreenProps)
     <View className="flex-1 bg-surface-standard">
       <TopNavigation
         type="screen"
-        titleSize="sm"
         title={room.partner.nickname}
-        description={`교환 ${room.partner.exchangeCount}회`}
+        description={`교환 ${room.partner.exchangeCount}회${partnerTier ? `, ${MANNER_TIERS[partnerTier].label}` : ''}`}
+        onTitlePress={
+          partnerId && !chat.blocked
+            ? () => router.push({ pathname: '/post/author', params: { userId: partnerId } })
+            : undefined
+        }
         onBack={() => router.back()}
         actions={[
           {
@@ -525,7 +571,15 @@ export function ChatRoomScreen({ roomId, reportCompleted }: ChatRoomScreenProps)
         ]}
       />
       <PostSummary post={room.post} />
-      {room.appointment ? <AppointmentBanner appointment={room.appointment} /> : null}
+      {room.appointment ? (
+        <AppointmentBanner
+          appointment={room.appointment}
+          onPress={() =>
+            router.push({ pathname: '/chat/[id]/appointment-detail', params: { id: room.id } })
+          }
+        />
+      ) : null}
+      {showTip ? <AppointmentTip onClose={() => setTipClosed(true)} /> : null}
       {/* Android 도 화면이 키보드 아래까지 이어져서(edge-to-edge) 입력창을 직접 올려야 한다 */}
       <KeyboardAvoidingView className="flex-1" behavior="padding">
         <View className="flex-1">
@@ -635,7 +689,7 @@ export function ChatRoomScreen({ roomId, reportCompleted }: ChatRoomScreenProps)
         description={'약속이 취소되면 상대에게도 알림이 가요.\n취소한 약속은 되돌릴 수 없어요.'}
         onRequestClose={() => setCancelOpen(false)}
         secondary={{ label: '닫기', onPress: () => setCancelOpen(false) }}
-        primary={{ label: '약속 취소', onPress: cancelAppointment }}
+        primary={{ label: '약속 취소', destructive: true, onPress: cancelAppointment }}
       />
       {/* E-2-4 채팅방 옵션 */}
       <SheetMenu

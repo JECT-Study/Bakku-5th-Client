@@ -14,7 +14,7 @@ import type { ExchangeItem } from '../types';
 import { formatClock, formatDateDivider } from '../utils/formatTime';
 import { CONDITION_LABEL } from './StatusBadges';
 
-// E-1-1 약속 상세 (3233:49066): '약속 확정' 카드를 누르면 열린다.
+// E-1-1 약속 상세 (3233:49066): '약속 확정' 카드나 채팅방 위쪽 약속 띠를 누르면 열린다.
 // 보기 전용이라 누를 수 있는 것이 없고, 약속 취소는 채팅방 + 메뉴에서 한다.
 
 /** 칸 이름 (label/md bold) + 내용. 사이는 칸마다 다르다 (날짜 · 시간 8, 장소 12, 굿즈 16) */
@@ -77,17 +77,18 @@ export function AppointmentDetailScreen({
   messageId,
 }: {
   roomId: string;
-  /** 누른 '약속 확정' 카드 */
-  messageId: string;
+  /** 누른 '약속 확정' 카드. 위쪽 약속 띠에서 열면 없고, 지금 확정된 약속을 보여준다 */
+  messageId?: string;
 }) {
   const insets = useSafeAreaInsets();
   const { room, isLoading } = useChatRoom(roomId);
-  const card = room?.messages.find((message) => message.id === messageId);
-  const appointment = card?.type === 'proposal' ? card.appointment : undefined;
+  const card = messageId ? room?.messages.find((message) => message.id === messageId) : undefined;
+  const cardAppointment = card?.type === 'proposal' ? card.appointment : undefined;
+  const appointment = messageId ? cardAppointment : room?.appointment;
 
   return (
     <View className="flex-1 bg-surface-standard">
-      <TopNavigation type="screen" title="교환 약속 잡기" onBack={() => router.back()} />
+      <TopNavigation type="screen" title="약속 상세" onBack={() => router.back()} />
       {appointment ? (
         <ScrollView
           contentContainerClassName="gap-9 px-4 pt-3"

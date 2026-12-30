@@ -111,7 +111,10 @@ export default function ExchangePlace(props: ExchangePlaceProps) {
         className="flex-1"
         keyboardShouldPersistTaps="handled"
         contentInsetAdjustmentBehavior="never"
-        contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: detailKeyboard.paddingBottom }}
+        contentContainerStyle={{
+          paddingHorizontal: 16,
+          paddingBottom: detailKeyboard.paddingBottom,
+        }}
         {...detailKeyboard.scrollProps}
       >
         <ExchangeProgress {...props.progress} />

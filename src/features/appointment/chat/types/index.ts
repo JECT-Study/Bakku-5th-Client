@@ -112,7 +112,8 @@ export type ChatMessage =
 
 export type ChatRoomDetail = {
   id: string;
-  partner: { nickname: string; exchangeCount: number };
+  /** userId: 목업 방은 없다 */
+  partner: { userId?: number; nickname: string; exchangeCount: number };
   post: {
     /** 글 ID. 목업이거나 삭제된 글이면 없다 */
     id?: number;

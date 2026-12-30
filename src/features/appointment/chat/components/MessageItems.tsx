@@ -4,6 +4,7 @@ import { CaretRightIcon } from 'phosphor-react-native/src/icons/CaretRight';
 import { XIcon } from 'phosphor-react-native/src/icons/X';
 import type { ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { semantic } from '@/design-tokens';
 import { CompletionCard } from '@/features/completion/review';
@@ -18,15 +19,37 @@ import { ItemConditionBadge } from './StatusBadges';
 /** 말풍선 글자: body/md 크기에 행간 18 (BDS Chatbubble/message, 15/18 스타일이 따로 없다) */
 const BUBBLE_TEXT = 'text-body-md leading-[18px]';
 
-/** BDS Timedivider: [선 118] 날짜 label/sm subtle [선 118], 선은 stroke/subtle */
+/** 날짜 옆 선 118: 바깥쪽 stroke/subtle 에서 날짜 쪽으로 70% 지점까지 흐려진다 */
+function FadeLine({ side }: { side: 'left' | 'right' }) {
+  const left = side === 'left';
+  return (
+    <Svg width={118} height={1}>
+      <Defs>
+        <LinearGradient
+          id={`fade-${side}`}
+          x1={left ? '0' : '1'}
+          y1="0"
+          x2={left ? '1' : '0'}
+          y2="0"
+        >
+          <Stop offset="0" stopColor={semantic.stroke.subtle} />
+          <Stop offset="0.7" stopColor={semantic.surface.standard} />
+        </LinearGradient>
+      </Defs>
+      <Rect width={118} height={1} fill={`url(#fade-${side})`} />
+    </Svg>
+  );
+}
+
+/** BDS Timedivider: [선 118] 날짜 label/sm subtle [선 118] */
 export function DateDivider({ date }: { date: string }) {
   return (
-    <View className="flex-row items-center pb-1 pt-2">
-      <View className="h-px w-[118px] bg-stroke-subtle" />
+    <View className="flex-row items-center pb-1 pt-[9px]">
+      <FadeLine side="left" />
       <Text className="flex-1 text-center font-sans text-label-sm font-normal text-object-assistive">
         {formatDateDivider(date)}
       </Text>
-      <View className="h-px w-[118px] bg-stroke-subtle" />
+      <FadeLine side="right" />
     </View>
   );
 }
@@ -56,20 +79,18 @@ function FailedActions({ onResend, onDiscard }: { onResend: () => void; onDiscar
 }
 
 /**
- * 말풍선 줄: 반대쪽을 64 비우고, 시각(BDS Chatbubble/time: label/xs subtle)은 말풍선 옆 아래에 붙는다.
- * fullWidth: 폭이 정해진 카드(약속 카드 250)는 반대쪽을 비우지 않는다
+ * 말풍선 줄: 시각(BDS Chatbubble/time: label/xs subtle)은 말풍선 옆 아래에 붙는다.
+ * 말풍선은 최대 247 이라 반대쪽을 따로 비우지 않는다
  * side: 시각 대신 보여줄 것 (전송 실패). null 이면 비운다
  */
 function Row({
   mine,
   sentAt,
-  fullWidth = false,
   side,
   children,
 }: {
   mine: boolean;
   sentAt: string;
-  fullWidth?: boolean;
   side?: ReactNode;
   children: ReactNode;
 }) {
@@ -81,11 +102,8 @@ function Row({
     ) : (
       side
     );
-  const reserve = fullWidth ? '' : mine ? 'pl-16' : 'pr-16';
   return (
-    <View
-      className={`flex-row items-end gap-2 ${mine ? 'justify-end' : 'justify-start'} ${reserve}`}
-    >
+    <View className={`flex-row items-end gap-2 ${mine ? 'justify-end' : 'justify-start'}`}>
       {mine ? time : null}
       <View className="shrink">{children}</View>
       {mine ? null : time}
@@ -119,7 +137,7 @@ function ItemCard({ item, onPress }: { item: ExchangeItem; onPress?: () => void 
       ) : (
         <View className="h-[136px] bg-object-inverse-bolder" />
       )}
-      <View className="flex-row items-center gap-2.5 rounded-16 bg-surface-standard px-2.5 py-3">
+      <View className="flex-row items-center gap-2.5 rounded-16 bg-surface-standard px-[9px] py-[11px]">
         <Text
           numberOfLines={1}
           className="flex-1 font-sans text-body-md font-medium text-object-boldest"
@@ -241,7 +259,7 @@ export function MessageItem({
   if (message.type === 'postUpdated') {
     const { postId } = message;
     return (
-      <Row mine={mine} sentAt={message.sentAt} fullWidth>
+      <Row mine={mine} sentAt={message.sentAt}>
         <PostUpdatedCard
           text={message.text}
           onPress={postId === undefined ? undefined : () => onOpenPost?.(postId)}
@@ -252,7 +270,7 @@ export function MessageItem({
 
   if (message.type === 'postDeleted') {
     return (
-      <Row mine={mine} sentAt={message.sentAt} fullWidth>
+      <Row mine={mine} sentAt={message.sentAt}>
         <PostDeletedCard />
       </Row>
     );
@@ -276,7 +294,7 @@ export function MessageItem({
   if (message.type === 'proposal') {
     // BDS Chatbubble/reserve: 받은 카드는 [카드 8 시각], 보낸 카드는 [시각 8 카드]
     return (
-      <Row mine={mine} sentAt={message.sentAt} fullWidth>
+      <Row mine={mine} sentAt={message.sentAt}>
         <ProposalCard
           mine={mine}
           appointment={message.appointment}
@@ -297,7 +315,7 @@ export function MessageItem({
         {message.items.map((item) => {
           const canOpen = item.postId || item.hasOfferDetails;
           return (
-            <Row key={item.id} mine={mine} sentAt={message.sentAt} fullWidth>
+            <Row key={item.id} mine={mine} sentAt={message.sentAt}>
               <ItemCard
                 item={item}
                 onPress={canOpen && onRequestItemPress ? () => onRequestItemPress(item) : undefined}

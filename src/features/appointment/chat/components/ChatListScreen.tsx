@@ -80,8 +80,8 @@ export function ChatListScreen() {
           />
         </View>
       ) : isLoading ? null : rooms.length === 0 && !direction && !status ? (
-        // E-1-1 채팅 목록-비어있음: BDS Empty state
-        <View className="flex-1 justify-center">
+        // E-1-1 채팅 목록-비어있음: 화면 맨 위와 탭바 사이의 가운데
+        <View className="flex-1 justify-center pb-[122px]">
           <EmptyState
             title="채팅중인 상대가 없습니다"
             description="새로운 교환을 신청해보세요!"

@@ -24,7 +24,7 @@ export function FieldError({ message }: { message?: string }) {
 }
 
 /**
- * BDS Selection Card: 안쪽 16 · r8 · 라디오 20.
+ * BDS Selection Card: 안쪽 16(테두리 포함) · r8 · 라디오 20.
  * 선택되면 테두리 2px stroke/alpha/bold 와 설명(body/xs)을 보여준다. 테두리가 두꺼워져도 크기는 같다.
  */
 export function SelectionCard({
@@ -43,7 +43,7 @@ export function SelectionCard({
       accessibilityRole="radio"
       accessibilityState={{ checked: selected }}
       onPress={onPress}
-      className={`flex-row items-center gap-3 rounded-8 ${selected ? 'border-2 border-stroke-alpha-bold p-[15px]' : 'border border-stroke-alpha-subtle p-4'}`}
+      className={`flex-row items-center gap-3 rounded-8 ${selected ? 'border-2 border-stroke-alpha-bold p-3.5' : 'border border-stroke-alpha-subtle p-[15px]'}`}
     >
       {({ pressed }) => (
         <>
@@ -88,7 +88,7 @@ export function PickerControl({
       accessibilityRole="button"
       accessibilityLabel={filled ? `${accessibilityLabel}, ${value}` : accessibilityLabel}
       onPress={onPress}
-      className={`flex-row items-center gap-2 rounded-8 ${filled ? 'border-2 border-stroke-alpha-bold px-[13px] py-[11px]' : 'border border-stroke-alpha-assistive px-3.5 py-3'}`}
+      className={`flex-row items-center gap-2 rounded-8 ${filled ? 'border-2 border-stroke-alpha-bold px-3 py-2.5' : 'border border-stroke-alpha-assistive px-[13px] py-[11px]'}`}
     >
       {({ pressed }) => (
         <>
@@ -127,7 +127,7 @@ export function PlaceControl({
       accessibilityRole="button"
       accessibilityLabel={place ? `장소 변경, ${place}` : '장소 선택'}
       onPress={onPress}
-      className={`flex-row items-center gap-2 rounded-8 border px-3.5 py-3 ${control}`}
+      className={`flex-row items-center gap-2 rounded-8 border px-[13px] py-[11px] ${control}`}
     >
       {({ pressed }) => (
         <>

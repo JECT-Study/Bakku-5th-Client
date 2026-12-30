@@ -61,6 +61,8 @@ export type ChatRoomResponse = {
   notificationEnabled: boolean;
   leaveImpact: LeaveImpact;
   myLastReadMessageId: number | null;
+  /** 내 이용 제한 해제 일시. 제한 중이 아니면 null */
+  restrictedUntil: string | null;
 };
 
 export type MessageType = 'TEXT' | 'IMAGE' | 'PLACE' | 'SYSTEM' | 'CARD';
