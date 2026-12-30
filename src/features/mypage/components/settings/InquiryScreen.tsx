@@ -87,8 +87,8 @@ export function InquiryScreen() {
             />
           ))}
         </View>
-        {/* 목록 끝(400)과 디바이더(478) 사이 78 */}
-        <Divider className="mx-[7.5px] mt-[78px]" />
+        {/* 목록 끝(410)과 디바이더(478) 사이 68 */}
+        <Divider className="mx-[7.5px] mt-[68px]" />
         {/* 글머리 목록: label/sm · object/subtle, 왼쪽 13 + 들여쓰기 18 */}
         <View className="mt-3.5 pl-[13px]">
           {NOTES.map((note) => (

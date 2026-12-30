@@ -118,6 +118,7 @@ export function MyPostItem({ post, now, onPress, onMore }: MyPostItemProps) {
       <IconButton
         icon={DotsThreeVerticalIcon}
         accessibilityLabel={`${post.title} 더보기`}
+        hierarchy="tertiary"
         size="lg"
         onPress={onMore}
         className="absolute right-0 top-px"

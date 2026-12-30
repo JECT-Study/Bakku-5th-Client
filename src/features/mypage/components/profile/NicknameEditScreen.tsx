@@ -80,7 +80,7 @@ function ReadOnlyField({
     <View accessible className="gap-3">
       <Text className="font-sans text-label-md font-semibold text-object-subtler">{label}</Text>
       <View className="gap-2">
-        <View className="rounded-8 border border-stroke-alpha-assistive px-3.5 py-3">
+        <View className="rounded-8 border border-stroke-alpha-assistive px-[13px] py-[11px]">
           <Text className="font-sans text-body-lg font-normal text-object-subtler">
             {value || ' '}
           </Text>

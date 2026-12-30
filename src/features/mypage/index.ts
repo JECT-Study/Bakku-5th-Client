@@ -9,6 +9,7 @@ export {
 export { InquiryScreen } from './components/settings/InquiryScreen';
 export { MyPageScreen } from './components/home/MyPageScreen';
 export { MyProfileScreen } from './components/profile/MyProfileScreen';
+export { NoShowRecordsScreen } from './components/profile/NoShowRecordsScreen';
 export { NicknameEditScreen } from './components/profile/NicknameEditScreen';
 export { NotificationSettingsScreen } from './components/settings/NotificationSettingsScreen';
 export { SettingsScreen } from './components/settings/SettingsScreen';

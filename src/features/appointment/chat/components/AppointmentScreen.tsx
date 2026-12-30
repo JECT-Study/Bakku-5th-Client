@@ -251,18 +251,18 @@ export function AppointmentScreen({ roomId }: { roomId: string }) {
           <>
             <FieldLabel>시간</FieldLabel>
             <View className="gap-2">
+              <SelectionCard
+                title="지금 바로"
+                description={formatClock(now)}
+                selected={timeChoice === 'now'}
+                onPress={selectNow}
+              />
               <PickerControl
                 icon={ClockIcon}
                 placeholder="직접 선택"
                 accessibilityLabel="시간 직접 선택"
                 value={timeChoice === 'pick' && pickedTime ? formatClock(pickedTime) : undefined}
                 onPress={() => openSheet('time')}
-              />
-              <SelectionCard
-                title="지금 바로"
-                description={formatClock(now)}
-                selected={timeChoice === 'now'}
-                onPress={selectNow}
               />
             </View>
             <FieldError message={shown('time')} />

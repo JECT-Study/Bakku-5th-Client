@@ -172,9 +172,10 @@ export function MyPostsScreen() {
       <TabMenu selected={tab} counts={counts.data} onSelect={setTab} />
 
       {body ? (
-        <View className="flex-1 justify-center">{body}</View>
+        // 화면 전체의 가운데
+        <View className="flex-1 justify-center pb-12">{body}</View>
       ) : (
-        // 탭 아래 26 · 카드 사이 20. 탭을 바꾸면 맨 위부터 보여준다
+        // 탭 아래 24 · 카드 사이 20. 탭을 바꾸면 맨 위부터 보여준다
         <FlatList
           key={tab}
           data={visible}
@@ -193,7 +194,7 @@ export function MyPostsScreen() {
               onMore={() => setMenuPost(item)}
             />
           )}
-          contentContainerClassName="gap-5 px-4 pb-6 pt-[26px]"
+          contentContainerClassName="gap-5 px-4 pb-6 pt-6"
           onEndReachedThreshold={0.5}
           onEndReached={() => {
             if (posts.hasNextPage && !posts.isFetching) void posts.fetchNextPage();

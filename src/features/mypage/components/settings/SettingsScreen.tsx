@@ -46,7 +46,7 @@ export function SettingsScreen() {
         <Divider className="mx-[7.5px] mt-4" />
 
         {/* 로그아웃 · 탈퇴하기: 344 가운데, 한 줄 24 · 간격 28 */}
-        <View className="mt-[30px] gap-7 px-[15.5px]">
+        <View className="mt-5 gap-7 px-[15.5px]">
           <Pressable
             accessibilityRole="button"
             onPress={() => setConfirmLogout(true)}

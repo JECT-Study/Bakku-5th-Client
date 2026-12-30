@@ -6,20 +6,26 @@ import { SirenIcon } from 'phosphor-react-native/src/icons/Siren';
 import { UserIcon } from 'phosphor-react-native/src/icons/User';
 import { useState } from 'react';
 import { FlatList, Pressable, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { semantic } from '@/design-tokens';
+import { timeAgo } from '@/features/home/utils/timeAgo';
 import { useAuthStore } from '@/shared/api/useAuthStore';
 import {
   Badge,
   BottomSheet,
   Button,
   Chip,
+  Divider,
   EmptyState,
   Icon,
   IconButton,
-  TopNavigation,
+  type IconComponent,
   Loading,
+  Thumbnail,
+  TopNavigation,
 } from '@/shared/components';
+import { useNow } from '@/shared/hooks/useNow';
 
 import {
   type ExchangeHistoryFilter,
@@ -31,7 +37,7 @@ import { useToastMessage } from '../../hooks/useToastMessage';
 import { SheetAction } from '../common/SheetAction';
 import { ToastOverlay } from '../common/ToastOverlay';
 
-// G2-1 교환 내역 (3417:82844) · ⋮ 바텀시트 (3461:83097) · 0건 (3461:83394)
+// G2-1 교환 내역 (3964:105289) · ⋮ 바텀시트 (3461:83097) · 0건 (3461:83394)
 // G-04-1 교환 내역 API: 최신순 20개씩, 필터는 서버에서 건다. 줄을 누르면 그 채팅방으로 간다.
 
 const FILTERS: { value: ExchangeHistoryFilter; label: string }[] = [
@@ -46,80 +52,111 @@ function myItemLabel(names: string[]) {
   return names.length === 1 ? names[0] : `${names[0]} (외 ${names.length - 1}건)`;
 }
 
-/** 내역 한 줄: 안쪽 16×14 · 아래 선 stroke/subtler. 내 제품 / 상대 제품 / 교환 상대 */
+/** 상대 · 교환한 제품 한 줄: 아이콘 16 · 간격 4 · label/sm */
+function HistoryDetail({
+  icon,
+  weight,
+  children,
+}: {
+  icon: IconComponent;
+  weight?: 'fill';
+  children: string;
+}) {
+  return (
+    <View className="flex-row items-center gap-1">
+      <Icon icon={icon} size="md" weight={weight} color={semantic.object.assistive} />
+      <Text
+        numberOfLines={1}
+        className="shrink font-sans text-label-sm font-medium text-object-assistive"
+      >
+        {children}
+      </Text>
+    </View>
+  );
+}
+
+/** 내역 한 줄 (3964:105289): 사진 128 · 내 제품 · 시간 · 배지 · 교환 상대 · 상대 제품 */
 function HistoryRow({
   item,
+  now,
   onPress,
   onMore,
 }: {
   item: ExchangeHistoryItemResponse;
+  now: number;
   onPress: () => void;
   onMore: () => void;
 }) {
   const completed = item.result === 'COMPLETED';
   const myItem = myItemLabel(item.myItemNames);
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`${myItem}, ${item.counterpartItemName}, ${item.counterpartNickname}, ${completed ? '교환 완료' : '교환 못함'}`}
-      onPress={onPress}
-      className="flex-row items-start justify-between gap-2 border-b border-stroke-subtler px-4 py-3.5"
-      style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
-    >
-      <View className="shrink gap-1">
-        <Text numberOfLines={1} className="font-sans text-label-lg font-semibold text-black">
-          {myItem}
-        </Text>
-        <View className="flex-row items-center gap-1">
-          <Icon icon={ArrowsLeftRightIcon} size="md" color={semantic.object.assistive} />
-          <Text
-            numberOfLines={1}
-            className="shrink font-sans text-label-sm font-medium text-object-assistive"
-          >
-            {item.counterpartItemName}
-          </Text>
+    <View className="gap-4">
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${myItem}, ${item.counterpartItemName}, ${item.counterpartNickname}, ${completed ? '교환 완료' : '교환 못 함'}`}
+        onPress={onPress}
+        className="flex-row items-start gap-3"
+        style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
+      >
+        {/* TODO: 교환 내역 API 가 사진과 위치를 주면 넣는다 */}
+        <Thumbnail size={128} cornerStyle="curved" variant="outlined" />
+        <View className="flex-1 gap-3">
+          <View className="gap-2">
+            <View className="gap-0.5">
+              <Text
+                numberOfLines={1}
+                className="pr-7 font-sans text-label-lg font-medium text-object-bolder"
+              >
+                {myItem}
+              </Text>
+              <Text className="font-sans text-label-sm font-normal text-object-alternative">
+                {timeAgo(item.completedAt, now)}
+              </Text>
+            </View>
+            <View className="flex-row items-center gap-1">
+              {completed ? (
+                <Badge hierarchy="primary" size="md">
+                  교환 완료
+                </Badge>
+              ) : (
+                <Badge hierarchy="tertiary" variant="alpha" size="md">
+                  교환 못 함
+                </Badge>
+              )}
+              {/* 화면에는 없지만 주석(G-04-1)에 자동 완료 건은 '자동' 표시 */}
+              {item.autoCompleted ? (
+                <Badge hierarchy="secondary" variant="alpha" size="md">
+                  자동
+                </Badge>
+              ) : null}
+            </View>
+          </View>
+          <View className="gap-1.5">
+            <HistoryDetail icon={UserIcon} weight="fill">
+              {item.counterpartNickname}
+            </HistoryDetail>
+            <HistoryDetail icon={ArrowsLeftRightIcon}>{item.counterpartItemName}</HistoryDetail>
+          </View>
         </View>
-        <View className="flex-row items-center gap-1">
-          <Icon icon={UserIcon} size="md" weight="fill" color={semantic.object.assistive} />
-          <Text
-            numberOfLines={1}
-            className="shrink font-sans text-label-sm font-medium text-object-assistive"
-          >
-            {item.counterpartNickname}
-          </Text>
-        </View>
-      </View>
-      <View className="flex-row items-center gap-1">
-        {/* 화면에는 없지만 주석(G-04-1)에 자동 완료 건은 '자동' 표시 */}
-        {item.autoCompleted ? (
-          <Badge hierarchy="secondary" variant="alpha">
-            자동
-          </Badge>
-        ) : null}
-        {completed ? (
-          <Badge hierarchy="primary">교환 완료</Badge>
-        ) : (
-          <Badge hierarchy="tertiary">교환 못함</Badge>
-        )}
-        {/* 신고하기는 교환 완료 건에만 있다 (주석 G-04-1). 못 한 건은 자리만 비운다 */}
-        {completed ? (
-          <IconButton
-            icon={DotsThreeVerticalIcon}
-            accessibilityLabel="더보기"
-            hierarchy="secondary"
-            size="md"
-            className="self-center"
-            onPress={onMore}
-          />
-        ) : (
-          <View className="size-4" />
-        )}
-      </View>
-    </Pressable>
+      </Pressable>
+      {/* 신고하기는 교환 완료 건에만 있다 (주석 G-04-1) */}
+      {completed ? (
+        <IconButton
+          icon={DotsThreeVerticalIcon}
+          accessibilityLabel={`${myItem} 더보기`}
+          hierarchy="tertiary"
+          size="lg"
+          onPress={onMore}
+          className="absolute right-0 top-px"
+        />
+      ) : null}
+      <Divider />
+    </View>
   );
 }
 
 export function ExchangeHistoryScreen({ reportCompleted }: { reportCompleted?: string }) {
+  const insets = useSafeAreaInsets();
   const [toast, setToast] = useToastMessage();
   const [shownReport, setShownReport] = useState<string>();
   if (reportCompleted && reportCompleted !== shownReport) {
@@ -143,6 +180,7 @@ export function ExchangeHistoryScreen({ reportCompleted }: { reportCompleted?: s
     enabled: signedIn,
   });
   const items = history.data?.pages.flatMap((page) => page?.items ?? []) ?? [];
+  const now = useNow();
   const closeMenu = () => setMenuItem(null);
 
   const openChat = (item: ExchangeHistoryItemResponse) => {
@@ -195,7 +233,10 @@ export function ExchangeHistoryScreen({ reportCompleted }: { reportCompleted?: s
       </View>
 
       {body ? (
-        <View className="flex-1 justify-center">{body}</View>
+        // 화면 전체의 가운데
+        <View className="flex-1 justify-center" style={{ paddingBottom: insets.top + 92 }}>
+          {body}
+        </View>
       ) : (
         <FlatList
           key={filter}
@@ -204,11 +245,12 @@ export function ExchangeHistoryScreen({ reportCompleted }: { reportCompleted?: s
           renderItem={({ item }) => (
             <HistoryRow
               item={item}
+              now={now}
               onPress={() => openChat(item)}
               onMore={() => setMenuItem(item)}
             />
           )}
-          contentContainerClassName="gap-1 px-4 pb-6 pt-4"
+          contentContainerClassName="gap-5 px-4 pb-6 pt-7"
           onEndReachedThreshold={0.5}
           onEndReached={() => {
             if (history.hasNextPage && !history.isFetching) void history.fetchNextPage();
