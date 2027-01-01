@@ -12,8 +12,8 @@ type TierStyle = {
   label: string;
   /** 내 프로필 카드 제목 (3627:52036). 배지와 달리 띄어 쓴다 */
   title: string;
-  /** 마이페이지 배지. 프로콜렉터는 accent, 나머지는 테마 색 */
-  badge: { hierarchy: 'accent' } | { theme: 'blue' | 'green' };
+  /** 마이페이지 배지. 프로 컬렉터는 accent, 굿즈헌터는 blue, 교환연습생은 회색 */
+  badge: { hierarchy: 'accent' | 'tertiary' } | { theme: 'blue' };
   /** 내 프로필 카드 제목 색 */
   titleClassName: string;
   /** 점수 바 색 (왼쪽 → 오른쪽) */
@@ -22,7 +22,7 @@ type TierStyle = {
 
 export const MANNER_TIERS: Record<MannerTier, TierStyle> = {
   PRO_COLLECTOR: {
-    label: '프로콜렉터',
+    label: '프로 컬렉터',
     title: '프로 컬렉터',
     badge: { hierarchy: 'accent' },
     titleClassName: 'text-accent-bold',
@@ -38,7 +38,7 @@ export const MANNER_TIERS: Record<MannerTier, TierStyle> = {
   TRAINEE: {
     label: '교환연습생',
     title: '교환 연습생',
-    badge: { theme: 'green' },
+    badge: { hierarchy: 'tertiary' },
     titleClassName: 'text-theme-emerald-bold',
     bar: [semantic.theme.emerald.alternative, semantic.theme.emerald.alternative],
   },

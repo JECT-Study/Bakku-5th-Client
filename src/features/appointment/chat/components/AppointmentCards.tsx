@@ -43,7 +43,7 @@ function DetailRow({ icon, children }: { icon: IconComponent; children: string }
 }
 
 /** 교환 물건: 아이콘과 이름 목록이 함께 위아래 2 안쪽, 사이 10 · 이름 사이 2 */
-function ItemsRow({ names }: { names: string[] }) {
+export function ItemsRow({ names }: { names: string[] }) {
   return (
     <View className="flex-row items-start gap-2.5 py-0.5">
       <Icon icon={ArrowsLeftRightIcon} size="md" color={semantic.object.neutral} />

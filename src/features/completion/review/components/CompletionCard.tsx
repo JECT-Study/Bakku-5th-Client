@@ -1,6 +1,6 @@
+import { ItemsRow } from '@/features/appointment/chat/components/AppointmentCards';
 import type { Appointment } from '@/features/appointment/chat/types';
 import { formatClock, formatDateDivider } from '@/features/appointment/chat/utils/formatTime';
-import { ArrowsLeftRightIcon } from 'phosphor-react-native/src/icons/ArrowsLeftRight';
 import { CalendarCheckIcon } from 'phosphor-react-native/src/icons/CalendarCheck';
 import { ClockIcon } from 'phosphor-react-native/src/icons/Clock';
 import { MapPinIcon } from 'phosphor-react-native/src/icons/MapPin';
@@ -8,13 +8,13 @@ import type { ReactNode } from 'react';
 import { Text, View } from 'react-native';
 
 import { semantic } from '@/design-tokens';
-import { Button, Divider, Icon, type IconComponent } from '@/shared/components';
+import { Button, Icon, type IconComponent } from '@/shared/components';
 
 import type { CompletionState } from '../types';
 
 // F. 교환 완료 카드 (채팅방 메시지). Figma BDS '💻 F. 교환 완료' · '💻F-1. 교환실패사유' · '💻 F-2. 교환완료상태 엇갈림'
 // BDS Chatbubble/reserveationcard: 흰 바탕 · stroke-assistive 테두리 r12, 안쪽 14·12, 사이 10
-// 제목 body/md Medium object-boldest → 8 → [Divider → 12 → 내용 label/md object-bold (줄 사이 8)] → 안내 · 버튼(sm, 사이 8)
+// 제목 body/md Medium object-boldest → 8 → [선 → 8 → 내용 label/md object-bold (줄 사이 8)] → 안내 · 버튼(sm, 사이 8)
 
 const TITLE: Record<CompletionState, string> = {
   // F-1 교환 확정 메시지
@@ -76,14 +76,10 @@ export function CompletionCard({
         >
           {TITLE[state]}
         </Text>
-        <View className="gap-3">
-          <Divider />
+        <View className="gap-2">
+          <View className="h-px bg-object-subtlest" />
           <View className="gap-2">
-            <DetailRow icon={ArrowsLeftRightIcon}>
-              {appointment.items.map((item) => (
-                <DetailText key={item.id}>{item.name}</DetailText>
-              ))}
-            </DetailRow>
+            <ItemsRow names={appointment.items.map((item) => item.name)} />
             <DetailRow icon={CalendarCheckIcon}>
               <DetailText>{formatDateDivider(appointment.meetAt)}</DetailText>
             </DetailRow>

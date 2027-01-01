@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
+import { CheckIcon } from 'phosphor-react-native/src/icons/Check';
 import { ScrollView, Text, View } from 'react-native';
 
 import { EmptyState, LabelButton, TopNavigation } from '@/shared/components';
@@ -69,7 +70,10 @@ export function BlockedUsersScreen() {
           ))}
         </ScrollView>
       )}
-      <ToastOverlay message={toast} leading={toast === UNBLOCKED ? 'positive' : undefined} />
+      <ToastOverlay
+        message={toast}
+        leading={toast === UNBLOCKED ? { icon: CheckIcon } : undefined}
+      />
     </View>
   );
 }
