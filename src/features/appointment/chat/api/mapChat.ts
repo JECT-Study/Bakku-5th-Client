@@ -320,6 +320,7 @@ export function toChatRoomDetail({
               type: 'completion',
               appointment: toAppointment(appointment, requestItems),
               state: completionStateOf(appointment.confirmation),
+              reasonDeadlineAt: appointment.confirmation?.reasonDeadlineAt ?? undefined,
               appointmentId: targetId,
             },
           ];

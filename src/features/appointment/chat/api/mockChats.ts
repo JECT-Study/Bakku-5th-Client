@@ -197,8 +197,8 @@ const RESOLVED_COMPLETION: Record<string, CompletionState> = {
   '12': 'reasonExpired',
 };
 
-/** 목업 전용. 합의 취소 뒤 취소사유 작성 기간은 서버 · 기획에 아직 정해지지 않았다(Figma 'N일') */
-const MOCK_REASON_DEADLINE_DAYS = 3;
+/** 목업 전용. 합의 취소 뒤 취소사유 작성 마감 (앱을 연 때부터 3일 뒤) */
+const MOCK_REASON_DEADLINE_AT = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString();
 
 function buildMessages(room: ChatRoomSummary): ChatMessage[] {
   const start = new Date(new Date(room.lastMessageAt).getTime() - 20 * 60 * 1000).toISOString();
@@ -283,7 +283,7 @@ function buildMessages(room: ChatRoomSummary): ChatMessage[] {
         sentAt: room.lastMessageAt,
         state: resolved,
         appointment: YESTERDAY_3PM,
-        reasonDeadlineDays: resolved === 'mutualCancelled' ? MOCK_REASON_DEADLINE_DAYS : undefined,
+        reasonDeadlineAt: resolved === 'mutualCancelled' ? MOCK_REASON_DEADLINE_AT : undefined,
       },
     ];
   }

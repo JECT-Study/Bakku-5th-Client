@@ -283,7 +283,7 @@ export function MessageItem({
         <CompletionCard
           appointment={message.appointment}
           state={message.state}
-          reasonDeadlineDays={message.reasonDeadlineDays}
+          reasonDeadlineAt={message.reasonDeadlineAt}
           onComplete={() => onCompleteExchange?.(message.id)}
           onFail={() => onCancelExchange?.(message.id)}
         />
