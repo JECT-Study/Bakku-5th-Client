@@ -25,6 +25,8 @@ type ChatState = {
   withdraw: (roomId: string, messageId: string) => void;
   /** 확정된 약속 취소 → 카드가 '약속 취소됨'으로, 글은 다시 교환 가능 */
   cancel: (roomId: string) => void;
+  /** 약속 시간 전에 미리 완료 → 안내와 교환 확인 카드가 바로 온다 (E-2-1-2) */
+  completeEarly: (roomId: string) => void;
   /**
    * F-1 교환 확인 결과 반영.
    * completed: 카드가 '교환에 성공했어요!' 로, 글은 교환 완료
@@ -131,6 +133,25 @@ export const useChatStore = create<ChatState>((set) => {
               ? { ...item, state: 'canceled' }
               : item,
           ),
+        };
+      }),
+
+    completeEarly: (roomId) =>
+      update(roomId, (room) => {
+        const { appointment } = room;
+        if (!appointment) return room;
+        return {
+          ...room,
+          appointment: null,
+          messages: [
+            ...room.messages,
+            myMessage({
+              type: 'system',
+              text: '교환 예정 시간보다 일찍 완료했어요',
+              boxed: true,
+            }),
+            myMessage({ type: 'completion', appointment, state: 'asking' }),
+          ],
         };
       }),
 

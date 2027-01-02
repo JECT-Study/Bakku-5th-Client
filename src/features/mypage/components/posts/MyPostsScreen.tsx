@@ -74,10 +74,13 @@ function TabMenu({
   );
 }
 
-export function MyPostsScreen() {
+/** initialStatus: 마이페이지 글 개수 칸에서 들어올 때 먼저 보여줄 탭. 모르는 값이면 교환가능 */
+export function MyPostsScreen({ initialStatus }: { initialStatus?: string }) {
   const queryClient = useQueryClient();
   const [toast, setToast] = useToastMessage();
-  const [tab, setTab] = useState<MyPostStatus>('AVAILABLE');
+  const [tab, setTab] = useState<MyPostStatus>(
+    () => TABS.find(({ status }) => status === initialStatus)?.status ?? 'AVAILABLE',
+  );
   const [menuPost, setMenuPost] = useState<MyPostResponse | null>(null);
   const deletion = useDeleteMyPost(setToast);
   /** iOS: 시트가 다 닫힌 뒤에 삭제를 물어볼 글 */

@@ -468,6 +468,15 @@ export function useChatRoom(roomId: string, { onPartnerCancel }: ChatRoomOptions
       await refreshCards();
     },
 
+    /**
+     * 약속 시간 전에 미리 완료할 수 있는지 (E-2-1).
+     * TODO: 서버에 미리 완료 API 가 없어서 목업 방에서만 보인다. API 가 나오면 서버 방도 연결한다
+     */
+    canCompleteEarly: USE_MOCK_CHAT && !!mockRoom?.appointment,
+    completeEarly: () => {
+      if (USE_MOCK_CHAT) store().completeEarly(roomId);
+    },
+
     /** F-1 교환 확인 결과 반영. 서버 방은 카드를 다시 읽는다 */
     resolveCompletion: (messageId: string, state: ConfirmResult['state']) => {
       if (USE_MOCK_CHAT) return store().resolveCompletion(roomId, messageId, state);
