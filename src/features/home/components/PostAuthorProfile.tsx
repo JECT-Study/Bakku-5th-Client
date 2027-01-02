@@ -1,4 +1,5 @@
 import { semantic } from '@/design-tokens';
+import { BlockConfirmModal } from '@/features/appointment/chat/components/BlockConfirmModal';
 import { MANNER_TIERS } from '@/features/mypage/utils/mannerTier';
 import { useAuthStore } from '@/shared/api/useAuthStore';
 import {
@@ -31,7 +32,8 @@ import { useBlockPostAuthor } from '../hooks/useBlockPostAuthor';
 export default function PostAuthorProfile() {
   const { userId, postId } = useLocalSearchParams<{ userId?: string; postId?: string }>();
   const [menuOpen, setMenuOpen] = useState(false);
-  const { blocking, confirmBlock } = useBlockPostAuthor();
+  const [blockOpen, setBlockOpen] = useState(false);
+  const { blocking, block } = useBlockPostAuthor();
   const pendingMenuAction = useRef<(() => void) | null>(null);
   const { width } = useWindowDimensions();
   const { bottom } = useSafeAreaInsets();
@@ -296,7 +298,7 @@ export default function PostAuthorProfile() {
               leading={{ type: 'icon', icon: ProhibitIcon }}
               feedback="destructive"
               disabled={blocking}
-              onPress={() => closeMenuAndRun(() => confirmBlock(validUserId))}
+              onPress={() => closeMenuAndRun(() => setBlockOpen(true))}
             />
           )}
         </View>
@@ -306,6 +308,14 @@ export default function PostAuthorProfile() {
           </Button>
         </View>
       </BottomSheet>
+      <BlockConfirmModal
+        visible={blockOpen}
+        onConfirm={() => {
+          setBlockOpen(false);
+          void block(validUserId);
+        }}
+        onCancel={() => setBlockOpen(false)}
+      />
     </View>
   );
 }

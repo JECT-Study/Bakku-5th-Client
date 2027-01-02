@@ -25,6 +25,10 @@ export type ConfirmationResponse = {
   /** 내 응답. 응답 전이면 null */
   myAnswer: ConfirmationAnswer | null;
   resolvedAt: string | null;
+  /** 상대가 교환하지 못했다고 답한 이유. 상대가 NOT_MET 으로 답하지 않았으면 null */
+  partnerNotMetReason: NotMetReason | null;
+  /** 취소사유를 남길 수 있는 마감 시각. 교환 확인 전이면 null */
+  reasonDeadlineAt: string | null;
 };
 
 export type AppointmentStatus =

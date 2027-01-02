@@ -3,7 +3,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { BellIcon } from 'phosphor-react-native/src/icons/Bell';
 import { CaretRightIcon } from 'phosphor-react-native/src/icons/CaretRight';
 import { type ComponentRef, Fragment, useCallback, useRef } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { useHasUnreadNotifications } from '@/features/notifications';
 import { Badge, Button, Divider, MenuRow, TextDivider, TopNavigation } from '@/shared/components';
@@ -39,10 +39,10 @@ export function MyPageScreen() {
   const tier = me.data ? (me.data.mannerTier ?? DEFAULT_MANNER_TIER) : undefined;
   const tierStyle = tier ? MANNER_TIERS[tier] : undefined;
   const countItems = [
-    { label: '교환 가능', value: counts.data?.available },
-    { label: '예약중', value: counts.data?.reserved },
-    { label: '교환 완료', value: counts.data?.completed },
-  ];
+    { label: '교환 가능', value: counts.data?.available, status: 'AVAILABLE' },
+    { label: '예약중', value: counts.data?.reserved, status: 'RESERVED' },
+    { label: '교환 완료', value: counts.data?.completed, status: 'COMPLETED' },
+  ] as const;
 
   return (
     <View className="flex-1 bg-surface-standard">
@@ -94,19 +94,26 @@ export function MyPageScreen() {
           </Button>
         </View>
 
-        {/* 글 개수: surface/deep · r16 · 높이 70 · 세 칸 사이 세로선 46 */}
+        {/* 글 개수: surface/deep · r16 · 높이 70 · 세 칸 사이 세로선 46. 누르면 내 교환글의 그 탭으로 간다 */}
         <View className="mx-4 mt-3 h-[70px] flex-row items-center gap-2 rounded-16 bg-surface-deep px-2">
-          {countItems.map(({ label, value }, index) => (
+          {countItems.map(({ label, value, status }, index) => (
             <Fragment key={label}>
               {index > 0 ? <View className="h-[46px] w-px bg-stroke-subtler" /> : null}
-              <View accessible className="flex-1 items-center">
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`${label} ${value ?? '-'}`}
+                accessibilityHint="내 교환글을 열어요"
+                onPress={() => router.push({ pathname: '/mypage/posts', params: { status } })}
+                className="flex-1 items-center justify-center self-stretch"
+                style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
+              >
                 <Text className="font-sans text-label-sm font-normal text-object-assistive">
                   {label}
                 </Text>
                 <Text className="font-sans text-title-2 font-semibold text-object-boldest">
                   {value ?? '-'}
                 </Text>
-              </View>
+              </Pressable>
             </Fragment>
           ))}
         </View>

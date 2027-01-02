@@ -7,6 +7,7 @@ import { ArrowRightIcon } from 'phosphor-react-native/src/icons/ArrowRight';
 import { BellSimpleIcon } from 'phosphor-react-native/src/icons/BellSimple';
 import { BellSimpleSlashIcon } from 'phosphor-react-native/src/icons/BellSimpleSlash';
 import { CalendarCheckIcon } from 'phosphor-react-native/src/icons/CalendarCheck';
+import { CaretRightIcon } from 'phosphor-react-native/src/icons/CaretRight';
 import { DotsThreeVerticalIcon } from 'phosphor-react-native/src/icons/DotsThreeVertical';
 import { ImageIcon } from 'phosphor-react-native/src/icons/Image';
 import { SirenIcon } from 'phosphor-react-native/src/icons/Siren';
@@ -49,6 +50,7 @@ import type { ChatRoomDetail } from '../types';
 import { appointmentButtonOf } from '../utils/appointmentButton';
 import { isDifferentDay } from '../utils/formatTime';
 import { AppointmentBanner } from './AppointmentCards';
+import { BlockConfirmModal } from './BlockConfirmModal';
 import { ChatInput, ChatInputNotice } from './ChatInput';
 import { DateDivider, MessageItem } from './MessageItems';
 import { SheetMenu, type SheetMenuOption } from './SheetMenu';
@@ -117,8 +119,12 @@ const LEAVE_MODAL: Record<
 };
 
 /** E-3 + 메뉴. 약속이 확정되면 [약속 취소](E2-1), 교환 확인이 시작되면 사진 선택만(E6-1) */
-function plusMenu(button: AppointmentButton): SheetMenuOption[] {
+function plusMenu(button: AppointmentButton, canCompleteEarly: boolean): SheetMenuOption[] {
   const options: SheetMenuOption[] = [{ key: 'photo', label: '사진 선택', icon: ImageIcon }];
+  // E-2-1 약속 시간보다 먼저 만나 교환했을 때
+  if (canCompleteEarly) {
+    options.push({ key: 'completeEarly', label: '교환 완료', icon: CalendarCheckIcon });
+  }
   if (button === 'CANCEL') {
     options.push({
       key: 'cancelAppointment',
@@ -215,22 +221,25 @@ function PostSummary({ post }: { post: ChatRoomDetail['post'] }) {
   );
 }
 
-/** E-2 약속을 잡은 적 없는 방의 안내 띠: 높이 54 · surface/deeper · 안쪽 16 · X 20 */
-function AppointmentTip({ onClose }: { onClose: () => void }) {
+/** E-2 약속을 잡은 적 없는 방의 알림 바 (4017:55371): 높이 44 · surface/deep · r8. 누르면 약속 잡기 */
+function AppointmentTip({ onPress }: { onPress: () => void }) {
   return (
-    <View className="flex-row items-center gap-2 bg-surface-deeper p-4">
-      <Text className="flex-1 font-sans text-label-lg font-medium text-object-boldest">
-        입력창의 +버튼을 눌러 <Text className="font-semibold">교환 약속</Text>을 잡아보세요!
-      </Text>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="안내 닫기"
-        hitSlop={12}
-        onPress={onClose}
+    <Pressable
+      accessibilityRole="button"
+      accessibilityHint="약속 잡기를 열어요"
+      onPress={onPress}
+      // 높이 44: 안쪽 14·12 에 테두리 1 포함
+      className="mx-4 mt-2 flex-row items-center gap-2 rounded-8 border border-stroke-alternative bg-surface-deep px-[13px] py-[11px]"
+      style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}
+    >
+      <Text
+        numberOfLines={1}
+        className="flex-1 font-sans text-label-md font-normal text-object-boldest"
       >
-        <Icon icon={XIcon} size="lg" color={semantic.object.subtler} />
-      </Pressable>
-    </View>
+        교환 약속을 잡으면 약속 시간에 알림을 보내드려요
+      </Text>
+      <Icon icon={CaretRightIcon} size="lg" color={semantic.object.alternative} />
+    </Pressable>
   );
 }
 
@@ -267,13 +276,13 @@ export function ChatRoomScreen({ roomId, reportCompleted }: ChatRoomScreenProps)
 
   const [menuOpen, setMenuOpen] = useState(false);
   /** 안내 띠를 닫았는지. 닫은 기록을 남길 범위(이 방만 · 모든 방)가 정해지면 저장한다 */
-  const [tipClosed, setTipClosed] = useState(false);
   /** 상단 ⋮ 메뉴 (알림 · 나가기) */
   const [roomMenuOpen, setRoomMenuOpen] = useState(false);
   const [leaveOpen, setLeaveOpen] = useState(false);
   const [blockOpen, setBlockOpen] = useState(false);
   /** 확정된 약속 취소 확인 (E2-1-1) */
   const [cancelOpen, setCancelOpen] = useState(false);
+  const [completeEarlyOpen, setCompleteEarlyOpen] = useState(false);
   /** 수락 확인 모달을 띄운 제안 카드 */
   const [acceptingId, setAcceptingId] = useState<string | null>(null);
   /** 교환 확정 시트를 띄운 교환 완료 확인 카드 */
@@ -521,11 +530,13 @@ export function ChatRoomScreen({ roomId, reportCompleted }: ChatRoomScreenProps)
   const inputDisabledMessage = room.remote?.inputDisabledMessage;
   /** 약속을 잡을 수 있는데 아직 제안한 적이 없는 방에서만 안내한다 */
   const showTip =
-    !tipClosed &&
     !inputDisabledMessage &&
     appointmentButtonOf(room) === 'PROPOSE' &&
     !room.messages.some((message) => message.type === 'proposal');
   const leaveModal = LEAVE_MODAL[room.remote?.leaveImpact ?? 'NONE'];
+
+  const openAppointmentForm = () =>
+    router.push({ pathname: '/chat/[id]/appointment', params: { id: room.id } });
 
   const selectMenu = (key: string) => {
     setMenuOpen(false);
@@ -533,7 +544,9 @@ export function ChatRoomScreen({ roomId, reportCompleted }: ChatRoomScreenProps)
       if (key === 'photo') {
         pickPhoto();
       } else if (key === 'appointment') {
-        router.push({ pathname: '/chat/[id]/appointment', params: { id: room.id } });
+        openAppointmentForm();
+      } else if (key === 'completeEarly') {
+        setCompleteEarlyOpen(true);
       } else if (key === 'cancelAppointment') {
         setCancelOpen(true);
       }
@@ -579,7 +592,7 @@ export function ChatRoomScreen({ roomId, reportCompleted }: ChatRoomScreenProps)
           }
         />
       ) : null}
-      {showTip ? <AppointmentTip onClose={() => setTipClosed(true)} /> : null}
+      {showTip ? <AppointmentTip onPress={openAppointmentForm} /> : null}
       {/* Android 도 화면이 키보드 아래까지 이어져서(edge-to-edge) 입력창을 직접 올려야 한다 */}
       <KeyboardAvoidingView className="flex-1" behavior="padding">
         <View className="flex-1">
@@ -663,7 +676,7 @@ export function ChatRoomScreen({ roomId, reportCompleted }: ChatRoomScreenProps)
 
       <SheetMenu
         visible={menuOpen}
-        options={plusMenu(appointmentButtonOf(room))}
+        options={plusMenu(appointmentButtonOf(room), chat.canCompleteEarly)}
         onSelect={selectMenu}
         onClose={() => setMenuOpen(false)}
       />
@@ -691,6 +704,23 @@ export function ChatRoomScreen({ roomId, reportCompleted }: ChatRoomScreenProps)
         secondary={{ label: '닫기', onPress: () => setCancelOpen(false) }}
         primary={{ label: '약속 취소', destructive: true, onPress: cancelAppointment }}
       />
+      {/* E2-1-1 (3963:103618): 약속 시간 전에 미리 완료 */}
+      <Modal
+        visible={completeEarlyOpen}
+        title="교환 약속을 지금 완료할까요?"
+        description={
+          '완료하면 약속을 취소, 수정할 수 없어요\n실제로 만나서 원하는 굿즈와 교환했는지\n확인 후 완료해주세요'
+        }
+        onRequestClose={() => setCompleteEarlyOpen(false)}
+        secondary={{ label: '닫기', onPress: () => setCompleteEarlyOpen(false) }}
+        primary={{
+          label: '약속 완료',
+          onPress: () => {
+            setCompleteEarlyOpen(false);
+            chat.completeEarly();
+          },
+        }}
+      />
       {/* E-2-4 채팅방 옵션 */}
       <SheetMenu
         visible={roomMenuOpen}
@@ -699,13 +729,10 @@ export function ChatRoomScreen({ roomId, reportCompleted }: ChatRoomScreenProps)
         onClose={() => setRoomMenuOpen(false)}
       />
       {/* E4-1-1 차단하기 모달 (BL-1) */}
-      <Modal
+      <BlockConfirmModal
         visible={blockOpen}
-        title="상대방을 차단할까요?"
-        description="차단하면 서로의 게시글을 볼 수 없고, 채팅을 주고 받을 수 없어요."
-        onRequestClose={() => setBlockOpen(false)}
-        secondary={{ label: '취소', onPress: () => setBlockOpen(false) }}
-        primary={{ label: '차단하기', onPress: blockPartner }}
+        onConfirm={blockPartner}
+        onCancel={() => setBlockOpen(false)}
       />
       <Modal
         visible={leaveOpen}

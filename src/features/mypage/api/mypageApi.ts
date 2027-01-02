@@ -13,7 +13,7 @@ import { apiData } from '@/shared/api/client';
 /** 매너 지표 구간. 서버가 점수로 정해서 준다 */
 export type MannerTier = 'PRO_COLLECTOR' | 'GOODS_HUNTER' | 'TRAINEE';
 
-/** MB-2 내 정보. 노쇼 · 경고 · 이용 제한은 서버 구현 전이라 지금은 null 이 온다 */
+/** MB-2 내 정보 */
 export type MyInfoResponse = {
   userId: number;
   nickname: string;
